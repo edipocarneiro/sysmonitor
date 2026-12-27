@@ -77,7 +77,7 @@ The API and worker share a Java codebase and run as separate processes. The work
 
 ## Run locally
 
-This public edition is a standalone demo. A fresh installation starts with one local administrator and an empty organization. The screenshot scenarios are test fixtures and are not loaded into the database. Public releases are updated manually.
+This public edition is a standalone demo. Choose a guided installation with fictional monitoring history or start with an empty organization. Both create one local administrator. Public releases are updated manually.
 
 **Prerequisites** include Git, Docker with Compose v2 or later and Python 3.9+ to generate the local settings. On Windows, start Docker Desktop in Linux container mode. The first build downloads images, dependencies and fonts. Docker supplies the application runtimes.
 
@@ -89,7 +89,33 @@ cd sysmonitor
 docker compose version
 ~~~
 
-### 2. Generate local credentials
+### 2. Choose a fresh installation
+
+**Guided tour (recommended for reviewers)**
+
+From the repository root, with Docker running, use one command to generate local credentials, build and start the services, and load sample data.
+
+~~~sh
+python3 init_demo.py --with-data
+~~~
+
+On Windows use `py -3 init_demo.py --with-data`. Save the **snapshot URL** printed at the end, skip step 3 and sign in using step 4. After changing your password, sign in again and open the saved URL.
+
+| Where to look | What to try |
+| --- | --- |
+| Fleet overview | Compare Northwind’s open critical incident, DemoWorks’ recovery and Demo’s empty inventory. |
+| DemoWorks → Investigation | Open the printed link. The database fails in minute 3, the portal follows in minute 5 and both are down at minute 6. Select **Impact** to inspect the deployment or **Sequence** to review the order of events. |
+| DemoWorks → Servers → Catalog server | Select **7 days** to see the CPU spike. Inspect the failed service and free inodes. |
+| DemoWorks → Overview | Expand the two resolved incidents for the same source in the last 24 hours. |
+
+The guided tour uses real database records with fictional values. It combines the independent screenshot scenarios into one smaller installation. Times follow the installation clock and your time zone. The snapshot is static. Live views age naturally, so use the saved link to revisit the incident. No agent or notification credentials are created. Sample checks use reserved `.invalid` domains and are scheduled far in the future.
+
+To print the link again, run `python3 deploy/sample_data.py` with the same stack running. This also retries an interrupted load on a fresh Demo installation without duplicating records. If the build stopped before startup, run step 3 first. The loader adds two organizations to the default single-organization demo and refuses unrelated multi-organization installations. Use it only on a fresh local demo. Never delete existing volumes to switch modes.
+
+**Empty installation**
+
+To generate credentials only, run the following command and continue with step 3.
+
 
 ~~~sh
 python3 init_demo.py
@@ -115,7 +141,7 @@ Compose starts PostgreSQL, Redis, ClickHouse, the API, the monitoring worker and
 
 1. Open [localhost:3000/login](http://localhost:3000/login).
 2. Sign in as `admin@example.test` using the generated `APP_BOOTSTRAP_ADMIN_PASSWORD` from your local file.
-3. Change the password when prompted and open the **Demo** organization.
+3. Change the password when prompted and open **DemoWorks** for the guided tour or **Demo** for the empty installation.
 4. Set `APP_BOOTSTRAP_ENABLED=false` and clear the value of `APP_BOOTSTRAP_ADMIN_PASSWORD` in `.env`. Apply the change below. The account remains in PostgreSQL.
 
 ~~~sh
@@ -176,7 +202,7 @@ go test ./internal/agent -run TestLoadConfig
 go vet ./...
 ~~~
 
-The manual [Local demo workflow](.github/workflows/demo.yml) builds the stack on Linux with disposable credentials. It checks all six services, API readiness, the login page and authentication through the frontend proxy.
+The manual [Local demo workflow](.github/workflows/demo.yml) builds the stack on Linux with disposable credentials. It checks all six services, API readiness, password rotation, login through the frontend proxy, repeatable sample loading and the investigation timeline through the authenticated API.
 
 ## Demo boundaries
 

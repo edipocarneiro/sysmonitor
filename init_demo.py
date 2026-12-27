@@ -1,8 +1,14 @@
 """Create a local demo configuration without printing or overwriting secrets."""
+import argparse
 import base64
 import os
 from pathlib import Path
 import secrets
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--with-data", action="store_true",
+                    help="Also build the local Compose stack and load the fictional README tour.")
+args = parser.parse_args()
 
 root = Path(__file__).resolve().parent
 values = {
@@ -21,3 +27,10 @@ with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as out:
         key, _, default = line.partition("=")
         out.write(f"{key}={values.get(key, default)}\n")
 print("Local settings saved in .env. See the README for sign-in instructions.")
+
+if args.with_data:
+    from deploy.sample_data import compose, load
+
+    compose("config", "--quiet")
+    compose("up", "-d", "--build")
+    load()

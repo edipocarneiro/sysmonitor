@@ -10,29 +10,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Generate ephemeral settings
+      - name: Install with sample data and verify repeatability
         run: |
-          python3 init_demo.py
-          docker compose --env-file .env -f deploy/docker-compose.yml config --quiet
-      - name: Build and start
-        run: docker compose --env-file .env -f deploy/docker-compose.yml up -d --build
+          set -eo pipefail
+          python3 init_demo.py --with-data | tee /tmp/install.log
+          tail -1 /tmp/install.log > tour-url.txt
+          python3 deploy/sample_data.py | tail -1 | diff - tour-url.txt
       - name: Verify readiness, login page and API proxy
         run: |
           curl --retry 25 --retry-all-errors --retry-delay 4 --max-time 5 -fsS http://localhost:8080/actuator/health/readiness -o /tmp/ready.json
           grep -q '"UP"' /tmp/ready.json
           curl -fsS http://localhost:3000/login -o /dev/null
-          python3 - <<'PY'
-          import http.cookiejar, json, pathlib, urllib.request
-          env = dict(line.split('=', 1) for line in pathlib.Path('.env').read_text().splitlines() if line)
-          client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
-          base = 'http://localhost:3000/api/v1/auth/'
-          token = json.load(client.open(base + 'csrf', timeout=10))['token']
-          body = json.dumps(dict(email=env['APP_BOOTSTRAP_ADMIN_EMAIL'], password=env['APP_BOOTSTRAP_ADMIN_PASSWORD']))
-          request = urllib.request.Request(base + 'login', data=body.encode(),
-              headers={'Content-Type': 'application/json', 'X-XSRF-TOKEN': token})
-          with client.open(request, timeout=10) as response:
-              assert 200 <= response.status < 300
-          PY
+          python3 deploy/check_tour.py
           test "$(docker compose --env-file .env -f deploy/docker-compose.yml ps --status running --services | wc -l)" -eq 6
       - name: Show service status
         if: always()
