@@ -73,7 +73,7 @@ export function useLiveSummary(resource: string) {
             error:
               reason instanceof Error && reason.name !== "TimeoutError"
                 ? reason.message
-                : "A consulta excedeu 15 segundos.",
+                : "The request timed out after 15 seconds.",
           });
       } finally {
         pending = false;
@@ -151,41 +151,41 @@ export function LiveControls({ live }: { live: ReturnType<typeof useLiveSummary>
       {live.data && (
         <time
           dateTime={live.data.generatedAt}
-          title={new Date(live.data.generatedAt).toLocaleString("pt-BR")}
+          title={new Date(live.data.generatedAt).toLocaleString("en-US")}
           data-expired={live.expired}
         >
-          {live.expired ? "Resumo desatualizado" : "Consulta"} ·{" "}
+          {live.expired ? "Out-of-date summary" : "Updated"} ·{" "}
           {live.age < 5
-            ? "agora"
-            : "há " + (live.age < 60 ? live.age + " s" : Math.floor(live.age / 60) + " min")}
+            ? "now"
+            : "last " + (live.age < 60 ? live.age + " s" : Math.floor(live.age / 60) + " min")}
         </time>
       )}
       <select
-        aria-label="Atualização automática"
+        aria-label="Automatic update"
         value={live.interval}
         onChange={(event) => live.change(Number(event.target.value))}
       >
         {refreshIntervals.map((seconds) => (
           <option key={seconds} value={seconds}>
-            {seconds === 0 ? "Manual" : seconds === 30 ? "A cada 30 s" : "A cada " + seconds / 60 + " min"}
+            {seconds === 0 ? "Manual" : seconds === 30 ? "Every 30 s" : "Every " + seconds / 60 + " min"}
           </option>
         ))}
       </select>
       <button
         type="button"
         className="secondary-button"
-        aria-label="Atualizar"
+        aria-label="Refresh"
         disabled={live.busy}
         onClick={live.refresh}
       >
         <RefreshCw />
-        <span>Atualizar</span>
+        <span>Refresh</span>
       </button>
       <button
         type="button"
         className="secondary-button"
-        title={wall ? "Sair da tela cheia" : "Tela cheia"}
-        aria-label={wall ? "Sair da tela cheia" : "Tela cheia"}
+        title={wall ? "Quit full screen" : "Full screen"}
+        aria-label={wall ? "Quit full screen" : "Full screen"}
         aria-pressed={wall}
         onClick={toggleWall}
       >

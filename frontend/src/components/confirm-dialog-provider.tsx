@@ -47,8 +47,8 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
         <span className="confirm-dialog-icon" aria-hidden="true"><AlertTriangle /></span>
         <div><h2 id="confirm-dialog-title">{pending.title}</h2><p id="confirm-dialog-description">{pending.description}</p></div>
         <div className="confirm-dialog-actions">
-          <button className="secondary-button" type="button" autoFocus onClick={() => finish(false)}>Cancelar</button>
-          <button className={pending.tone === "danger" ? "danger-button" : "primary-button"} type="button" onClick={() => finish(true)}>{pending.confirmLabel ?? "Confirmar"}</button>
+          <button className="secondary-button" type="button" autoFocus onClick={() => finish(false)}>Cancel</button>
+          <button className={pending.tone === "danger" ? "danger-button" : "primary-button"} type="button" onClick={() => finish(true)}>{pending.confirmLabel ?? "Confirm"}</button>
         </div>
       </div>}
     </dialog>
@@ -57,6 +57,6 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
 
 export function useConfirmDialog() {
   const value = useContext(ConfirmDialogContext);
-  if (!value) throw new Error("useConfirmDialog deve ser usado dentro de ConfirmDialogProvider");
+  if (!value) throw new Error("useConfirmDialog requires ConfirmDialogProvider");
   return value;
 }

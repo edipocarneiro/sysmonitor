@@ -53,7 +53,7 @@ public class MeController {
 
     private AuthenticatedUser principal(Authentication authentication) {
         if (authentication == null || !(authentication.getPrincipal() instanceof AuthenticatedUser user)) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "authentication_required", "Autenticação necessária.");
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "authentication_required", "Authentication required.");
         }
         return user;
     }

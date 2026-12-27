@@ -39,7 +39,7 @@ class LoginFailureAlertEvaluatorTests {
         when(row.getObject("organization_id", UUID.class)).thenReturn(organization);
         when(row.getObject("system_id", UUID.class)).thenReturn(system);
         when(row.getObject("id", UUID.class)).thenReturn(environment);
-        when(row.getString("name")).thenReturn("Homologação");
+        when(row.getString("name")).thenReturn("Staging");
         when(row.getString("slug")).thenReturn("example");
         when(row.getInt("minimum")).thenReturn(10);
         when(jdbc.query(anyString(), org.mockito.ArgumentMatchers.<RowMapper<?>>any()))
@@ -56,7 +56,7 @@ class LoginFailureAlertEvaluatorTests {
                 eq(Map.of("organizations", "['" + organization + "']", "source", LoginFailureObservation.SOURCE,
                         "message", LoginFailureObservation.MESSAGE)),
                 eq(storage.getRequestTimeout()));
-        verifySignal(true, "ao menos 10 falhas de autenticação em 5 minutos", 10);
+        verifySignal(true, "at least 10 authentication failures in 5 minutes", 10);
     }
 
     @Test
@@ -65,7 +65,7 @@ class LoginFailureAlertEvaluatorTests {
 
         evaluator.evaluate();
 
-        verifySignal(false, "0 falhas de autenticação em 5 minutos", 0);
+        verifySignal(false, "0 authentication failures in 5 minutes", 0);
     }
 
     @Test
@@ -123,7 +123,7 @@ class LoginFailureAlertEvaluatorTests {
     private void verifySignal(boolean active, String evidence, int count) {
         verify(incidents).signal(eq(organization), eq(system), eq("LOGIN_FAILURE:" + environment),
                 eq(AlertService.SourceType.LOGIN_FAILURE), eq(environment), eq(IncidentService.Severity.ERROR),
-                eq("Suspeita de força bruta no login"), eq(active), argThat(message -> message.contains(evidence)
-                        && message.contains("Homologação") && message.contains("https://monitor.example/org/example/operations?tab=incidents")), eq(count), isNull());
+                eq("Suspected brute-force sign-in attempt"), eq(active), argThat(message -> message.contains(evidence)
+                        && message.contains("Staging") && message.contains("https://monitor.example/org/example/operations?tab=incidents")), eq(count), isNull());
     }
 }

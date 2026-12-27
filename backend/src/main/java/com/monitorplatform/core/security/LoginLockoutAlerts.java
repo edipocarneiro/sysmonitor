@@ -63,9 +63,9 @@ public class LoginLockoutAlerts {
                     return;
                 }
                 try {
-                    telegram.send(cipher.decrypt(encryptedBot), chat, "Monitor · Segurança de acesso\n"
-                            + "Bloqueio repetido para " + account + " em até 24 horas.\n"
-                            + "Duas novas tentativas incorretas bloquearam o login por uma hora.");
+                    telegram.send(cipher.decrypt(encryptedBot), chat, "Monitor · Account security\n"
+                            + "Repeated lockout for " + account + " within 24 hours.\n"
+                            + "Two more failed attempts locked sign-in for an hour.");
                 } catch (Exception e) {
                     if (e instanceof InterruptedException) Thread.currentThread().interrupt();
                     LOG.warn("Private login alert delivery failed; queued for retry");

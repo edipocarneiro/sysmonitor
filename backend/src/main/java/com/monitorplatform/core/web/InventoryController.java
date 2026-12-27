@@ -270,7 +270,7 @@ public class InventoryController {
         UUID organizationId = tenant(slug, authentication, request, MembershipRole.VIEWER);
         environments.findByIdAndOrganizationId(environmentId, organizationId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "environment_not_found",
-                        "Ambiente não encontrado."));
+                        "Environment not found."));
         List<EnvironmentDeployment> values = deployments
                 .findAllByOrganizationIdAndEnvironmentId(organizationId, environmentId);
         Map<UUID, MonitoredServer> byId = servers.findAllByOrganizationIdAndIdIn(organizationId,
@@ -312,7 +312,7 @@ public class InventoryController {
         UUID organizationId = tenant(slug, authentication, request, MembershipRole.ADMIN);
         environments.findByIdAndOrganizationId(environmentId, organizationId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "environment_not_found",
-                        "Ambiente não encontrado."));
+                        "Environment not found."));
         return PageResponse.from(keys.findAllByOrganizationIdAndEnvironmentId(organizationId, environmentId,
                 PageRequest.of(page, size, Sort.by("createdAt").descending())).map(ApiKeyView::from));
     }
@@ -368,9 +368,9 @@ public class InventoryController {
             SystemKind kind,
             @Size(max = 160) String ownerTeam,
             @Size(max = 500) @Pattern(regexp = HTTP_URL_PATTERN,
-                    message = "deve usar http:// ou https://") String repositoryUrl,
+                    message = "should use http:// or https://www.") String repositoryUrl,
             @Size(max = 500) @Pattern(regexp = HTTP_URL_PATTERN,
-                    message = "deve usar http:// ou https://") String serviceUrl,
+                    message = "should use http:// or https://www.") String serviceUrl,
             @Size(max = 160) String runtime,
             @Size(max = 20) Set<@NotBlank @Size(max = 40) String> tags,
             @Valid ProductionEnvironmentRequest productionEnvironment) {
@@ -390,9 +390,9 @@ public class InventoryController {
             @Size(max = 1000) String description, @NotNull SystemCriticality criticality,
             SystemKind kind, @Size(max = 160) String ownerTeam,
             @Size(max = 500) @Pattern(regexp = HTTP_URL_PATTERN,
-                    message = "deve usar http:// ou https://") String repositoryUrl,
+                    message = "should use http:// or https://www.") String repositoryUrl,
             @Size(max = 500) @Pattern(regexp = HTTP_URL_PATTERN,
-                    message = "deve usar http:// ou https://") String serviceUrl,
+                    message = "should use http:// or https://www.") String serviceUrl,
             @Size(max = 160) String runtime,
             @Size(max = 20) Set<@NotBlank @Size(max = 40) String> tags) {
         public UpdateSystemRequest {
@@ -407,7 +407,7 @@ public class InventoryController {
     public record CreateEnvironmentRequest(@NotBlank @Size(max = 120) String name,
             @NotNull EnvironmentType type,
             @Size(max = 500) @Pattern(regexp = HTTP_URL_PATTERN,
-                    message = "deve usar http:// ou https://") String baseUrl,
+                    message = "should use http:// or https://www.") String baseUrl,
             @Size(max = 120) String region, @Size(max = 80) String timezone,
             @DecimalMin("0.00") @DecimalMax("100.00") java.math.BigDecimal expectedAvailability,
             @Size(max = 1000) String notes) {
@@ -419,7 +419,7 @@ public class InventoryController {
     public record EnvironmentRequest(@NotBlank @Size(max = 120) String name,
             @NotNull EnvironmentType type, @NotNull Boolean enabled,
             @Size(max = 500) @Pattern(regexp = HTTP_URL_PATTERN,
-                    message = "deve usar http:// ou https://") String baseUrl,
+                    message = "should use http:// or https://www.") String baseUrl,
             @Size(max = 120) String region,
             @Size(max = 80) String timezone,
             @DecimalMin("0.00") @DecimalMax("100.00") java.math.BigDecimal expectedAvailability,
@@ -431,7 +431,7 @@ public class InventoryController {
     }
     public record ProductionEnvironmentRequest(@Size(max = 120) String name,
             @Size(max = 500) @Pattern(regexp = HTTP_URL_PATTERN,
-                    message = "deve usar http:// ou https://") String baseUrl,
+                    message = "should use http:// or https://www.") String baseUrl,
             @Size(max = 120) String region,
             @Size(max = 80) String timezone,
             @DecimalMin("0.00") @DecimalMax("100.00") java.math.BigDecimal expectedAvailability,
@@ -586,7 +586,7 @@ public class InventoryController {
             Instant createdAt, Instant updatedAt) {
         static DeploymentView from(EnvironmentDeployment value, MonitoredServer server) {
             return new DeploymentView(value.getId(), value.getEnvironmentId(), value.getServerId(),
-                    server == null ? "Servidor indisponível" : server.getName(), value.isPrimary(),
+                    server == null ? "Unavailable server" : server.getName(), value.isPrimary(),
                     value.getPort(), value.getProtocol(), value.getProcessName(), value.getContextPath(),
                     value.getHealthPath(), value.getNotes(), value.getCreatedAt(), value.getUpdatedAt());
         }

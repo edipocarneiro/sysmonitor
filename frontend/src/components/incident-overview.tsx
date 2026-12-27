@@ -45,18 +45,18 @@ type Props = {
   signalLink?: string;
 };
 const severity = {
-  CRITICAL: { label: "Crítica", Icon: OctagonAlert },
-  ERROR: { label: "Erro", Icon: CircleAlert },
-  WARNING: { label: "Aviso", Icon: TriangleAlert },
+  CRITICAL: { label: "Critical", Icon: OctagonAlert },
+  ERROR: { label: "Error", Icon: CircleAlert },
+  WARNING: { label: "Warning", Icon: TriangleAlert },
 };
-const date = new Intl.DateTimeFormat("pt-BR", {
+const date = new Intl.DateTimeFormat("en-US", {
   day: "2-digit",
   month: "2-digit",
   hour: "2-digit",
   minute: "2-digit",
   second: "2-digit",
 });
-const shortDate = new Intl.DateTimeFormat("pt-BR", {
+const shortDate = new Intl.DateTimeFormat("en-US", {
   day: "2-digit",
   month: "2-digit",
   hour: "2-digit",
@@ -105,17 +105,17 @@ export function IncidentOverview({ live, slug, onCoverage, signalLink }: Props) 
               ))}
             <section className="report-coverage" aria-labelledby="review-coverage-title">
               <h3 id="review-coverage-title" className="report-reader">
-                Cobertura da coleta
+                Signal coverage
               </h3>
               <span>
                 {coverage.total
-                  ? `${coverage.fresh} de ${formatCount(coverage.total, "fonte", "fontes")} com sinal em dia`
-                  : "Sem fontes configuradas"}
+                  ? `${coverage.fresh} of ${formatCount(coverage.total, "source", "sources")} reporting`
+                  : "No sources configured"}
               </span>
-              {coverage.stale > 0 && <b>{formatCount(coverage.stale, "atrasada", "atrasadas")}</b>}
-              {coverage.missing > 0 && <b>{coverage.missing} sem leitura</b>}
+              {coverage.stale > 0 && <b>{formatCount(coverage.stale, "delayed", "delayed")}</b>}
+              {coverage.missing > 0 && <b>{coverage.missing} no reading</b>}
               {!slug && state.missing > 0 && coverage.total > 0 && (
-                <b>{formatCount(state.missing, "organização", "organizações")} sem fontes</b>
+                <b>{formatCount(state.missing, "organization", "organizations")} without sources</b>
               )}
               {onCoverage}
             </section>
@@ -125,9 +125,9 @@ export function IncidentOverview({ live, slug, onCoverage, signalLink }: Props) 
           ) : (
             <div className="report-organizations">
               <label>
-                <span className="report-reader">Investigar organização</span>
+                <span className="report-reader">Investigate</span>
                 <select value={selected || ""} onChange={(e) => setSelection(e.target.value)}>
-                  <option value="">Investigar organização</option>
+                  <option value="">Investigate</option>
                   {organizations.map((org) => (
                     <option value={org.slug} key={org.id}>
                       {org.displayName}
@@ -140,21 +140,21 @@ export function IncidentOverview({ live, slug, onCoverage, signalLink }: Props) 
           )}
         </div>
         {review ? (
-          <section className="report-history" aria-label="Histórico de incidentes" aria-busy={live.changing}>
+          <section className="report-history" aria-label="Incident history" aria-busy={live.changing}>
             <div className="report-history-heading">
               <select
-                aria-label="Período do resumo"
+                aria-label="Summary period"
                 value={options.period}
                 onChange={(event) =>
                   setOptions({ period: event.target.value as Period, filter: "all", page: 0 })
                 }
               >
-                <option value="1h">Última hora</option>
-                <option value="24h">Últimas 24 horas</option>
-                <option value="7d">Últimos 7 dias</option>
+                <option value="1h">Last hour</option>
+                <option value="24h">Last 24 hours</option>
+                <option value="7d">Last 7 days</option>
               </select>
               <span>
-                {live.changing ? "Consultando período…" : clock(review.from) + " – " + clock(review.to)}
+                {live.changing ? "Loading period…" : clock(review.from) + " – " + clock(review.to)}
               </span>
             </div>
             {!live.changing && (
@@ -167,7 +167,7 @@ export function IncidentOverview({ live, slug, onCoverage, signalLink }: Props) 
             )}
           </section>
         ) : (
-          <p className="report-unavailable">Histórico indisponível. O resumo mostra apenas a situação atual.</p>
+          <p className="report-unavailable">No history available. Showing current status only.</p>
         )}
       </div>
       {!review && fallback && fallbackSlug && (
@@ -177,27 +177,27 @@ export function IncidentOverview({ live, slug, onCoverage, signalLink }: Props) 
         <section className="report-list" aria-labelledby="problems-heading" aria-busy={live.changing}>
           <div className="report-list-title">
             <h2 id="problems-heading">
-              Problemas por origem <span>({review.groupCount})</span>
+              Problems by source <span>({review.groupCount})</span>
             </h2>
             <select
-              aria-label="Filtrar incidentes"
+              aria-label="Filter incidents"
               value={options.filter}
               onChange={(e) => setOptions({ ...options, filter: e.target.value as ReviewFilter, page: 0 })}
             >
-              <option value="all">Todos os incidentes</option>
-              <option value="active">Somente ativos</option>
-              <option value="critical">Somente críticos</option>
-              <option value="resolved">Somente resolvidos</option>
+              <option value="all">All incidents</option>
+              <option value="active">Active only</option>
+              <option value="critical">Critical only</option>
+              <option value="resolved">Resolved only</option>
             </select>
           </div>
           <div className="report-rows">
             {!live.changing && review.problems.length > 0 && (
               <div className="problem-grid report-columns" aria-hidden="true">
-                <span>Problema</span>
-                <span>Gravidade</span>
-                <span>Registros</span>
-                <span>Maior duração</span>
-                <span>Situação</span>
+                <span>Problem</span>
+                <span>Severity</span>
+                <span>Occurrences</span>
+                <span>Longest duration</span>
+                <span>Status</span>
               </div>
             )}
             {!live.changing &&
@@ -217,13 +217,13 @@ export function IncidentOverview({ live, slug, onCoverage, signalLink }: Props) 
               })}
             {!live.changing && !review.problems.length && (
               <div className="report-no-results">
-                <p>{options.page ? "Nenhum outro problema nesta página." : "Nenhum incidente neste filtro."}</p>
+                <p>{options.page ? "No other problems on this page." : "No incidents on this filter."}</p>
                 <button
                   type="button"
                   className="text-action"
                   onClick={() => setOptions({ ...options, page: 0, filter: "all" })}
                 >
-                  Ver todos
+                  View all
                 </button>
               </div>
             )}
@@ -232,7 +232,7 @@ export function IncidentOverview({ live, slug, onCoverage, signalLink }: Props) 
                 page={options.page}
                 more={(options.page + 1) * review.pageSize < review.groupCount}
                 change={(page) => setOptions({ ...options, page })}
-                label="Problemas"
+                label="Problems"
                 total={Math.ceil(review.groupCount / review.pageSize)}
               />
             )}
@@ -245,14 +245,14 @@ export function IncidentOverview({ live, slug, onCoverage, signalLink }: Props) 
 
 function InvestigationLinks({ slug }: { slug: string }) {
   return (
-    <nav className="report-shortcuts" aria-label="Investigar agora">
+    <nav className="report-shortcuts" aria-label="Investigate now">
       <Link href={investigationHref(slug, { mode: "duty" })}>
         <ChartNoAxesGantt />
-        Plantão
+        Timeline
       </Link>
       <Link href={investigationHref(slug, { mode: "map" })}>
         <Workflow />
-        Mapa de impacto
+        Impact map
       </Link>
     </nav>
   );
@@ -263,25 +263,25 @@ function PeriodSummary({ review, incomplete }: { review: Review; incomplete: boo
   const warnings = total - critical - errors;
   const resolved = total - active;
   const units = [
-    { label: formatCount(critical, "crítico", "críticos"), value: critical, kind: "CRITICAL" },
-    { label: formatCount(errors, "erro", "erros"), value: errors, kind: "ERROR" },
-    { label: formatCount(warnings, "aviso", "avisos"), value: warnings, kind: "WARNING" },
+    { label: formatCount(critical, "critical", "critical"), value: critical, kind: "CRITICAL" },
+    { label: formatCount(errors, "error", "errors"), value: errors, kind: "ERROR" },
+    { label: formatCount(warnings, "warning", "warnings"), value: warnings, kind: "WARNING" },
   ].filter((unit) => unit.value > 0);
   const status =
     active === 0
       ? total === 1
-        ? "já resolvido"
-        : "todos resolvidos"
+        ? "already resolved"
+        : "all resolved"
       : resolved === 0
         ? total === 1
-          ? "ainda ativo"
-          : "todos ativos"
-        : formatCount(resolved, "resolvido", "resolvidos");
+          ? "still active"
+          : "all active"
+        : formatCount(resolved, "resolved", "resolved");
   if (!total)
     return (
       <div className="report-quiet">
-        <h3>Nenhum incidente registrado no período</h3>
-        {incomplete && <p>Sem leituras completas, algumas falhas podem passar despercebidas.</p>}
+        <h3>No incident recorded in the period</h3>
+        {incomplete && <p>Without complete readings, some flaws may go unnoticed.</p>}
       </div>
     );
   const startedEarlier = longestCriticalMs > Date.parse(review.to) - Date.parse(review.from);
@@ -289,26 +289,26 @@ function PeriodSummary({ review, incomplete }: { review: Review; incomplete: boo
     <div className="report-synopsis">
       <div>
         <h3>
-          {formatCount(total, "incidente", "incidentes")}, {status}
+          {formatCount(total, "incident", "incidents")}, {status}
         </h3>
         {critical > 0 ? (
           <p>
             {review.activeCritical ? (
               <>
-                Maior duração entre os críticos até agora <strong>· {duration(longestCriticalMs)}</strong>
+                Longest critical incident so far <strong>· {duration(longestCriticalMs)}</strong>
               </>
             ) : (
               <>
                 {critical === 1
-                  ? "O incidente crítico"
-                  : "O mais longo dos " + critical + " incidentes críticos"}{" "}
-                durou <strong>{duration(longestCriticalMs).toLocaleLowerCase("pt-BR")}</strong>
+                  ? "The critical incident"
+                  : "The longest of " + critical + " critical incidents"}{" "}
+                lasted <strong>{duration(longestCriticalMs).toLocaleLowerCase("en-US")}</strong>
               </>
             )}
-            {startedEarlier && " (começou antes do período)"}.
+            {startedEarlier && " (started before the period)"}.
           </p>
         ) : (
-          <p>Nenhum incidente foi classificado como crítico.</p>
+          <p>No incident has been classified as critical.</p>
         )}
       </div>
       <div className="report-severity">
@@ -362,14 +362,14 @@ function ProblemRow(props: RowProps) {
           <Icon />
           {label}
         </span>
-        <span className="problem-repeats">{formatCount(problem.occurrences, "vez", "vezes")}</span>
+        <span className="problem-repeats">{formatCount(problem.occurrences, "time", "times")}</span>
         <span className="problem-duration">
-          <span>{problem.occurrences > 1 ? "Máx. " : "Duração "}</span>
+          <span>{problem.occurrences > 1 ? "Max. " : "Duration "}</span>
           {duration(problem.longestMs)}
         </span>
         <span className="problem-status" data-resolved={resolved}>
           {resolved ? <Check /> : <RadioTower />}
-          {resolved ? "Resolvido" : latest.status === "ACKNOWLEDGED" ? "Reconhecido" : "Ativo"}
+          {resolved ? "Resolved" : latest.status === "ACKNOWLEDGED" ? "Acknowledged" : "Active"}
         </span>
         <ChevronDown className="problem-more" />
       </button>
@@ -395,17 +395,17 @@ function Pages({
     <div className="report-pages">
       <button
         type="button"
-        aria-label={label + " anteriores"}
+        aria-label={"Previous " + label.toLowerCase()}
         disabled={page === 0}
         onClick={() => change(page - 1)}
       >
         <ChevronLeft />
       </button>
       <span>
-        Página {page + 1}
-        {total ? " de " + total : ""}
+        Page {page + 1}
+        {total ? " of " + total : ""}
       </span>
-      <button type="button" aria-label={label + " seguintes"} disabled={!more} onClick={() => change(page + 1)}>
+      <button type="button" aria-label={"Next " + label.toLowerCase()} disabled={!more} onClick={() => change(page + 1)}>
         <ChevronRight />
       </button>
     </div>
@@ -450,10 +450,10 @@ function Occurrences({ problem, slug, options, to }: RowProps & { to: string }) 
       {!!data?.items.length && (
         <OccurrenceLine key={page} items={data.items} problem={problem} slug={slug} to={to} />
       )}
-      {!data && result?.path !== path && <p role="status">Carregando horários…</p>}
+      {!data && result?.path !== path && <p role="status">Loading times…</p>}
       {((!data && result?.path === path) || data?.items.length === 0) && (
         <div className="report-no-results" role="status">
-          <p>Não foi possível listar as ocorrências.</p>
+          <p>Could not list occurrences.</p>
           <button
             type="button"
             className="text-action"
@@ -462,13 +462,13 @@ function Occurrences({ problem, slug, options, to }: RowProps & { to: string }) 
               retry((r) => r + 1);
             }}
           >
-            Tentar novamente
+            Try again
           </button>
-          <Link href={incidentLinks(slug, problem, problem.latest).detail}>Abrir último incidente</Link>
+          <Link href={incidentLinks(slug, problem, problem.latest).detail}>Open latest incident</Link>
         </div>
       )}
       {(page > 0 || data?.hasNext) && (
-        <Pages label="Registros" page={page} more={!!data?.hasNext} change={setPage} />
+        <Pages label="Occurrences" page={page} more={!!data?.hasNext} change={setPage} />
       )}
     </div>
   );
@@ -495,38 +495,38 @@ function OccurrenceLine({
         {items.length === 1 ? (
           <strong>
             <Clock3 />
-            Início · {stamp(item.startedAt)}
+            Start · {stamp(item.startedAt)}
           </strong>
         ) : (
           <label>
-            Início da ocorrência
+            Occurrence start
             <select value={item.id} onChange={(event) => setSelected(event.target.value)}>
               {items.map((option) => (
                 <option key={option.id} value={option.id}>
                   {stamp(option.startedAt)} ·{" "}
                   {option.resolvedAt
                     ? duration(Date.parse(option.resolvedAt) - Date.parse(option.startedAt))
-                    : "em andamento"}
+                    : "in progress"}
                 </option>
               ))}
             </select>
           </label>
         )}
         <span>
-          {item.resolvedAt ? "Fim · " + stamp(item.resolvedAt) : "Em andamento"} · {duration(ms)}
+          {item.resolvedAt ? "End · " + stamp(item.resolvedAt) : "In progress"} · {duration(ms)}
         </span>
       </div>
       <div className="problem-actions">
         <Link href={links.duty}>
           <ChartNoAxesGantt />
-          {links.historical ? "Plantão" : "Plantão atual"}
+          {links.historical ? "Timeline" : "Current timeline"}
         </Link>
         <Link href={links.map}>
           <Workflow />
-          {links.historical ? "Mapa de impacto" : "Mapa atual"}
+          {links.historical ? "Impact map" : "Current map"}
         </Link>
         <Link href={links.detail}>
-          Abrir incidente
+          Open Incident
           <ArrowRight />
         </Link>
       </div>

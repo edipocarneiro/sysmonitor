@@ -108,7 +108,7 @@ class PlatformAdministrationServiceTests {
                 List.of(new PlatformAdministrationService.OrganizationAccess(
                         organization.getId(), MembershipRole.VIEWER))))
                 .isInstanceOf(ApiException.class)
-                .hasMessageContaining("organização suspensa");
+                .hasMessageContaining("suspended organization");
     }
 
     @Test
@@ -127,7 +127,7 @@ class PlatformAdministrationServiceTests {
                 List.of(new PlatformAdministrationService.OrganizationAccess(
                         organization.getId(), MembershipRole.VIEWER))))
                 .isInstanceOf(ApiException.class)
-                .hasMessageContaining("último administrador");
+                .hasMessageContaining("last active administrator");
     }
 
     @Test
@@ -173,7 +173,7 @@ class PlatformAdministrationServiceTests {
                 user.getName(), false, null, List.of(new PlatformAdministrationService.OrganizationAccess(
                         organization.getId(), MembershipRole.ADMIN))))
                 .isInstanceOf(ApiException.class)
-                .hasMessageContaining("último administrador");
+                .hasMessageContaining("last active administrator");
         verify(sessions, never()).revokeAll(any());
     }
 }

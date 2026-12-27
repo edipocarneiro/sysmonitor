@@ -8,7 +8,7 @@ export function InvestigateLink({
   focus,
   systemId,
   serverId,
-  text = "Ver impacto",
+  text = "View impact",
 }: Scope & { slug: string; at?: string; text?: string }) {
   const window = at ? nearEvent(at) : serverId ? { period: "24h" } : {};
   return (

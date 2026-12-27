@@ -43,7 +43,7 @@ public class ApiExceptionHandler {
             HttpServletRequest request) {
         List<Map<String, String>> fields = exception.getBindingResult().getFieldErrors().stream()
                 .map(this::fieldError).toList();
-        return problem(HttpStatus.BAD_REQUEST, "validation_failed", "Verifique os campos informados.",
+        return problem(HttpStatus.BAD_REQUEST, "validation_failed", "Check the reported fields.",
                 request, fields);
     }
 
@@ -51,21 +51,21 @@ public class ApiExceptionHandler {
     ResponseEntity<ProblemDetail> unreadable(HttpMessageNotReadableException exception,
             HttpServletRequest request) {
         return problem(HttpStatus.BAD_REQUEST, "invalid_payload",
-                "O corpo da requisição está ausente, incompleto ou malformado.", request, null);
+                "The body of the request is absent, incomplete or malformed.", request, null);
     }
 
     @ExceptionHandler({ServletRequestBindingException.class,
             HandlerMethodValidationException.class, MethodArgumentTypeMismatchException.class})
     ResponseEntity<ProblemDetail> invalidRequest(Exception exception, HttpServletRequest request) {
         return problem(HttpStatus.BAD_REQUEST, "invalid_request",
-                "Verifique os parâmetros e cabeçalhos informados.", request, null);
+                "Check the parameters and headers reported.", request, null);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ProblemDetail> conflict(DataIntegrityViolationException exception,
             HttpServletRequest request) {
         return problem(HttpStatus.CONFLICT, "resource_conflict",
-                "A operação conflita com um recurso existente.", request, null);
+                "The operation conflicts with an existing resource.", request, null);
     }
 
     @ExceptionHandler(Exception.class)
@@ -81,7 +81,7 @@ public class ApiExceptionHandler {
                     exception.getClass().getName(), cause.getClass().getName(), correlationId);
         }
         return problem(HttpStatus.INTERNAL_SERVER_ERROR, "internal_error",
-                "Não foi possível concluir a operação.", request, null);
+                "Could not complete the operation.", request, null);
     }
 
     private Throwable mostSpecificCause(Throwable value) {

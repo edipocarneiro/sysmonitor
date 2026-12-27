@@ -94,11 +94,11 @@ class HeartbeatServiceTests {
 
         String key = "POWER:" + monitorId;
         verify(incidents).signal(org, systemId, key, AlertService.SourceType.POWER,
-                monitorId, IncidentService.Severity.CRITICAL, "Falta de energia — tensão lida: 1,04 V",
-                true, "Tensão medida na rede AC: 1,04 V.");
+                monitorId, IncidentService.Severity.CRITICAL, "Power outage — measured voltage: 1.04 V",
+                true, "AC mains voltage: 1.04 V.");
         verify(incidents).signal(org, systemId, key, AlertService.SourceType.POWER,
-                monitorId, IncidentService.Severity.CRITICAL, "Retorno de energia — tensão lida: 210,95 V",
-                false, "Tensão medida na rede AC: 210,95 V.");
+                monitorId, IncidentService.Severity.CRITICAL, "Power restored — measured voltage: 210.95 V",
+                false, "AC mains voltage: 210.95 V.");
     }
 
     @Test

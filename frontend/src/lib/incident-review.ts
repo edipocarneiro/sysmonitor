@@ -50,7 +50,7 @@ export function reviewQuery({ period, filter, page }: ReviewOptions) {
 }
 
 export function duration(ms: number) {
-  if (ms < 1000) return "Menos de 1 s";
+  if (ms < 1000) return "Less than 1 s";
   const seconds = Math.floor(ms / 1000);
   const minutes = Math.floor(seconds / 60);
   const hours = Math.floor(minutes / 60);
@@ -77,22 +77,22 @@ export function currentState(summary: DashboardSummary, expired: boolean) {
     !organizations.length ||
     organizations.some((org) => org.signalCoverage.fresh < org.signalCoverage.total);
   const signals = [
-    down && formatCount(down, "monitor indisponível", "monitores indisponíveis"),
-    degraded && formatCount(degraded, "monitor em confirmação", "monitores em confirmação"),
-    issues && formatCount(issues, "erro aberto", "erros abertos"),
+    down && formatCount(down, "monitor down", "monitors down"),
+    degraded && formatCount(degraded, "monitor pending confirmation", "monitors pending confirmation"),
+    issues && formatCount(issues, "open issue", "open issues"),
   ]
     .filter(Boolean)
     .join(" · ");
   if (expired)
-    return { tone: "warning", title: "Resumo desatualizado", signals, missing, actionable: !!signals };
+    return { tone: "warning", title: "Out-of-date summary", signals, missing, actionable: !!signals };
   if (active)
     return {
       tone: critical || down ? "urgent" : "warning",
       title:
         critical === active
-          ? formatCount(active, "incidente crítico ativo", "incidentes críticos ativos")
-          : formatCount(active, "incidente ativo", "incidentes ativos") +
-            (critical ? " · " + formatCount(critical, "crítico", "críticos") : ""),
+          ? formatCount(active, "active critical incident", "active critical incidents")
+          : formatCount(active, "active incident", "active incidents") +
+            (critical ? " · " + formatCount(critical, "critical", "critical") : ""),
       signals,
       missing,
       actionable: !!signals,
@@ -100,7 +100,7 @@ export function currentState(summary: DashboardSummary, expired: boolean) {
   if (signals)
     return {
       tone: down ? "urgent" : "warning",
-      title: "Sem incidentes ativos, mas há pendências",
+      title: "No active incidents, but some issues remain",
       signals,
       missing,
       actionable: !!signals,
@@ -108,15 +108,15 @@ export function currentState(summary: DashboardSummary, expired: boolean) {
   if (!organizations.length || organizations.every((org) => !org.signalCoverage.fresh)) {
     return {
       tone: "warning",
-      title: "Sem leituras atuais",
-      signals: "Nenhum incidente ativo registrado",
+      title: "No current readings",
+      signals: "No active incidents recorded",
       missing,
       actionable: false,
     };
   }
   return {
     tone: incomplete ? "warning" : "ok",
-    title: "Nenhum incidente ativo",
+    title: "No active incidents",
     signals,
     missing,
     actionable: !!signals,

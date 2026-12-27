@@ -30,7 +30,7 @@ public class InvestigationController {
             @RequestParam(required = false) UUID systemId, @RequestParam(required = false) UUID serverId,
             @RequestParam(required = false) UUID focus, Authentication authentication, HttpServletRequest request) {
         if (authentication == null || !(authentication.getPrincipal() instanceof AuthenticatedUser user)) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "authentication_required", "Autenticação necessária.");
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "authentication_required", "Authentication required.");
         }
         UUID org = access.require(slug, user, request.getSession(), MembershipRole.VIEWER).organization().getId();
         return investigation.load(org, period, end, page, systemId, serverId, focus);

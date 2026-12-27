@@ -35,7 +35,7 @@ public class MonitorNetworkPolicy {
             return new ResolvedTarget(uri, addresses.toArray(InetAddress[]::new));
         } catch (UnknownHostException exception) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "monitor_dns_unresolved",
-                    "O host do monitor não pôde ser resolvido.");
+                    "Could not resolve the monitor host.");
         } catch (IllegalArgumentException exception) {
             throw invalid();
         }
@@ -51,7 +51,7 @@ public class MonitorNetworkPolicy {
             return host;
         } catch (UnknownHostException exception) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "monitor_dns_unresolved",
-                    "O host do monitor não pôde ser resolvido.");
+                    "Could not resolve the monitor host.");
         }
     }
 
@@ -62,11 +62,11 @@ public class MonitorNetworkPolicy {
         return value.length == 16 && ((value[0] & 0xfe) == 0xfc);
     }
     private ApiException invalid() { return new ApiException(HttpStatus.BAD_REQUEST, "invalid_monitor_url",
-            "Informe uma URL HTTP ou HTTPS pública, sem credenciais embutidas."); }
+            "Enter a public HTTP or HTTPS URL without embedded credentials."); }
     private ApiException blockedTarget() { return new ApiException(HttpStatus.BAD_REQUEST, "monitor_target_blocked",
-            "O destino pertence a uma rede bloqueada pela política SSRF."); }
+            "The destination network is blocked by the SSRF policy."); }
     private ApiException invalidHost() { return new ApiException(HttpStatus.BAD_REQUEST, "invalid_monitor_host",
-            "Informe um hostname ou endereço IP público, sem protocolo, caminho ou credenciais."); }
+            "Please provide a public hostname or IP address without protocol, path or credentials."); }
 
     @FunctionalInterface
     interface AddressResolver {

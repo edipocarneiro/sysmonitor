@@ -33,7 +33,7 @@ class AgentTelemetryServiceTests {
         metricHistory = mock(ServerMetricHistoryWriter.class);
         service = new AgentTelemetryService(servers, inventory, tokens, metricHistory);
         organizationId = UUID.randomUUID();
-        server = new MonitoredServer(organizationId, "Catálogo", "srv01", "Linux", "10.0.0.1");
+        server = new MonitoredServer(organizationId, "Catalog", "srv01", "Linux", "10.0.0.1");
         when(inventory.requireServer(organizationId, server.getId())).thenReturn(server);
         when(servers.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
     }

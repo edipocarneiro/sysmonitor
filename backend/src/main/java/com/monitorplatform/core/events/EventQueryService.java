@@ -105,7 +105,7 @@ public class EventQueryService {
                 "organizationId", organizationId.toString(),
                 "environmentId", environmentId.toString(), "eventId", eventId.toString())));
         if (rows.isEmpty()) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "event_not_found", "Evento não encontrado.");
+            throw new ApiException(HttpStatus.NOT_FOUND, "event_not_found", "Event not found.");
         }
         EventRow row = rows.getFirst();
         Names names = names(organizationId, List.of(row));
@@ -120,14 +120,14 @@ public class EventQueryService {
         Instant to = requested.to() == null ? now : requested.to();
         Instant from = requested.from() == null ? to.minus(DEFAULT_WINDOW) : requested.from();
         if (!from.isBefore(to) || Duration.between(from, to).compareTo(MAX_WINDOW) > 0) {
-            throw badRequest("event_period_invalid", "O período deve ser positivo e ter no máximo 366 dias.");
+            throw badRequest("event_period_invalid", "The period should be positive and should not exceed 366 days.");
         }
         if (to.isAfter(now.plus(Duration.ofMinutes(5)))) {
-            throw badRequest("event_period_invalid", "O fim do período não pode estar no futuro.");
+            throw badRequest("event_period_invalid", "The end of the period cannot be in the future.");
         }
         int size = requested.size() == null ? 50 : requested.size();
         if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw badRequest("event_page_size_invalid", "O tamanho da página deve estar entre 1 e 100.");
+            throw badRequest("event_page_size_invalid", "Page size should be between 1 and 100.");
         }
         return new EventFilter(requested.systemId(), requested.environmentId(),
                 requested.levels() == null ? Set.of() : Set.copyOf(requested.levels()), from, to,
@@ -138,14 +138,14 @@ public class EventQueryService {
 
     private void validateInventoryScope(UUID organizationId, UUID systemId, UUID environmentId) {
         if (systemId != null && systems.findByIdAndOrganizationId(systemId, organizationId).isEmpty()) {
-            throw badRequest("event_system_invalid", "Sistema inválido para esta organização.");
+            throw badRequest("event_system_invalid", "Invalid system for this organization.");
         }
         if (environmentId != null) {
             Environment environment = environments.findByIdAndOrganizationId(environmentId, organizationId)
                     .orElseThrow(() -> badRequest("event_environment_invalid",
-                            "Ambiente inválido para esta organização."));
+                            "Invalid environment for this organization."));
             if (systemId != null && !systemId.equals(environment.getSystemId())) {
-                throw badRequest("event_environment_invalid", "O ambiente não pertence ao sistema informado.");
+                throw badRequest("event_environment_invalid", "The environment does not belong to the informed system.");
             }
         }
     }
@@ -205,7 +205,7 @@ public class EventQueryService {
             return clickHouse.query(sql, parameters, properties.getRequestTimeout());
         } catch (ClickHouseClient.ClickHouseUnavailableException exception) {
             throw new RetryableApiException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "event_storage_unavailable", "Eventos temporariamente indisponíveis.", 5);
+                    "event_storage_unavailable", "Events temporarily unavailable.", 5);
         }
     }
 
@@ -227,7 +227,7 @@ public class EventQueryService {
             return rows;
         } catch (RuntimeException exception) {
             throw new RetryableApiException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "event_storage_response_invalid", "Resposta de eventos temporariamente inválida.", 5);
+                    "event_storage_response_invalid", "The event store returned an invalid response.", 5);
         }
     }
 
@@ -266,7 +266,7 @@ public class EventQueryService {
             return new Cursor(Instant.parse(decoded.substring(0, separator)),
                     UUID.fromString(decoded.substring(separator + 1)));
         } catch (RuntimeException exception) {
-            throw badRequest("event_cursor_invalid", "Cursor de paginação inválido.");
+            throw badRequest("event_cursor_invalid", "Invalid pagination cursor.");
         }
     }
 
@@ -278,13 +278,13 @@ public class EventQueryService {
     private String bounded(String value, int max, String code) {
         if (value == null || value.isBlank()) return null;
         String normalized = value.trim();
-        if (normalized.length() > max) throw badRequest(code, "Filtro excede o limite permitido.");
+        if (normalized.length() > max) throw badRequest(code, "Filter exceeds the allowed limit.");
         return normalized;
     }
 
     private void ensureAvailable() {
         if (!properties.isEnabled()) throw new RetryableApiException(HttpStatus.SERVICE_UNAVAILABLE,
-                "event_storage_unavailable", "Eventos temporariamente indisponíveis.", 5);
+                "event_storage_unavailable", "Events temporarily unavailable.", 5);
     }
     private String database() { return properties.getDatabase().replaceAll("[^A-Za-z0-9_]", ""); }
     private ApiException badRequest(String code, String message) {

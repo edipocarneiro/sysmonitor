@@ -15,11 +15,11 @@ public class PasswordPolicy {
     public void validate(String password) {
         if (password == null || password.length() < 12 || password.length() > 128) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "password_policy",
-                    "A senha deve conter entre 12 e 128 caracteres.");
+                    "The password must contain between 12 and 128 characters.");
         }
         if (COMMON.contains(password.toLowerCase(Locale.ROOT)) || password.chars().distinct().count() < 5) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "password_common",
-                    "Escolha uma senha ou frase secreta menos comum.");
+                    "Choose a less common password or secret phrase.");
         }
     }
 }

@@ -99,7 +99,7 @@ public class TenantController {
         OrganizationMembership membership = memberships.findById(membershipId)
                 .filter(value -> value.getOrganization().getId().equals(tenant.organization().getId()))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "membership_not_found",
-                        "Vínculo não encontrado."));
+                        "Membership not found."));
         MembershipRole nextRole = body.role() == null ? membership.getRole() : body.role();
         MembershipStatus nextStatus = body.status() == null ? membership.getStatus() : body.status();
         boolean removesActiveAdmin = membership.getRole() == MembershipRole.ADMIN
@@ -108,7 +108,7 @@ public class TenantController {
         if (removesActiveAdmin && memberships.countByOrganizationIdAndRoleAndStatus(
                 tenant.organization().getId(), MembershipRole.ADMIN, MembershipStatus.ACTIVE) <= 1) {
             throw new ApiException(HttpStatus.CONFLICT, "last_admin_protected",
-                    "O último administrador ativo não pode ser removido ou rebaixado.");
+                    "The last active administrator cannot be removed or demoted.");
         }
         membership.setRole(nextRole);
         membership.setStatus(nextStatus);

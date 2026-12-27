@@ -29,9 +29,9 @@ class IssueServiceTests {
 
     @Test
     void scopesPagedSearchAndBulkEnrichesInventoryNames() {
-        MonitoredSystem system = new MonitoredSystem(organizationId, "Catálogo", "catalog", null,
+        MonitoredSystem system = new MonitoredSystem(organizationId, "Catalog", "catalog", null,
                 SystemCriticality.HIGH);
-        Environment environment = new Environment(organizationId, system.getId(), "Produção",
+        Environment environment = new Environment(organizationId, system.getId(), "Production",
                 EnvironmentType.PRODUCTION);
         Issue issue = issue(system.getId(), environment.getId());
         when(systems.findByIdAndOrganizationId(system.getId(), organizationId)).thenReturn(Optional.of(system));
@@ -46,8 +46,8 @@ class IssueServiceTests {
                         " Pedido ", 0, 25));
 
         assertThat(page.content()).hasSize(1);
-        assertThat(page.content().getFirst().system().name()).isEqualTo("Catálogo");
-        assertThat(page.content().getFirst().environment().name()).isEqualTo("Produção");
+        assertThat(page.content().getFirst().system().name()).isEqualTo("Catalog");
+        assertThat(page.content().getFirst().environment().name()).isEqualTo("Production");
         assertThat(page.content().getFirst().occurrences()).isEqualTo(1_483);
         verify(issues).searchWithText(eq(organizationId), eq(system.getId()), eq(environment.getId()),
                 eq(IssueStatus.OPEN), eq("Pedido"), argThat(value -> value.getPageSize() == 25));
@@ -79,7 +79,7 @@ class IssueServiceTests {
 
     @Test
     void loadsRecentSystemIssuesWithoutNullableQueryParameters() {
-        MonitoredSystem system = new MonitoredSystem(organizationId, "Catálogo", "catalog", null,
+        MonitoredSystem system = new MonitoredSystem(organizationId, "Catalog", "catalog", null,
                 SystemCriticality.HIGH);
         when(systems.findByIdAndOrganizationId(system.getId(), organizationId))
                 .thenReturn(Optional.of(system));

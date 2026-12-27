@@ -12,7 +12,7 @@ const inFlightReads = new Map<string, Promise<unknown>>();
 export async function ensureCsrf(): Promise<string> {
   if (csrfToken) return csrfToken;
   const response = await fetch("/api/v1/auth/csrf", { credentials: "include", cache: "no-store" });
-  if (!response.ok) throw new Error("Não foi possível iniciar uma sessão segura.");
+  if (!response.ok) throw new Error("Could not start a secure session.");
   const body = (await response.json()) as { token: string };
   csrfToken = body.token;
   return body.token;
@@ -42,7 +42,7 @@ async function execute<T>(path: string, init: RequestInit, method: string): Prom
   if (!response.ok) {
     let problem: ApiProblem = {};
     try { problem = (await response.json()) as ApiProblem; } catch { /* proxy returned no JSON */ }
-    throw new ApiError(response.status, problem.detail ?? problem.title ?? "Não foi possível concluir a operação.");
+    throw new ApiError(response.status, problem.detail ?? problem.title ?? "Could not complete the operation.");
   }
   return response.json() as Promise<T>;
 }

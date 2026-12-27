@@ -39,31 +39,31 @@ function useMove() {
 export function QueueFilters({slug,tab,query}:{slug:string;tab:string;query:URLSearchParams}) {
   const move = useMove();
   const [system,setSystem] = useState(query.get("systemId") ?? "");
-  if (tab!=="incidents") return <label className="queue-state">Estado
+  if (tab!=="incidents") return <label className="queue-state">Status
     <select value={query.get("state") || ""} onChange={e=>move({state:e.target.value},true)}>
-      <option value="">Todos os estados</option>
-      {tab==="tcp" ? <><option value="DOWN">Indisponível</option><option value="DEGRADED">Em confirmação</option><option value="UP">Disponível</option></>
-        : <><option value="MISSING">Ausente</option><option value="LATE">Atrasado</option><option value="OK">Em dia</option></>}
-      <option value="UNKNOWN">Sem leitura</option>
+      <option value="">All states</option>
+      {tab==="tcp" ? <><option value="DOWN">Unavailable</option><option value="DEGRADED">Pending confirmation</option><option value="UP">Available</option></>
+        : <><option value="MISSING">Ausente</option><option value="LATE">Late</option><option value="OK">On time</option></>}
+      <option value="UNKNOWN">No reading</option>
     </select>
   </label>;
-  return <form className="queue-filters" aria-label="Filtros de incidentes" onSubmit={event=>{
+  return <form className="queue-filters" aria-label="Incident filters" onSubmit={event=>{
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     move({q:String(data.get("q")).trim(),severity:String(data.get("severity")),status:String(data.get("status")),order:String(data.get("order")),systemId:system},true);
   }}>
-    <label>Buscar incidente<input type="search" name="q" defaultValue={query.get("q") || ""} maxLength={160} placeholder="Título"/></label>
-    <label>Severidade<select name="severity" defaultValue={query.get("severity") || ""}>
-      <option value="">Todas</option><option value="CRITICAL">Crítico</option><option value="ERROR">Erro</option><option value="WARNING">Atenção</option>
+    <label>Search incident<input type="search" name="q" defaultValue={query.get("q") || ""} maxLength={160} placeholder="Title"/></label>
+    <label>Severity<select name="severity" defaultValue={query.get("severity") || ""}>
+      <option value="">All</option><option value="CRITICAL">Critical</option><option value="ERROR">Error</option><option value="WARNING">Warning</option>
     </select></label>
-    <label>Situação<select name="status" defaultValue={query.get("status") || ""}>
-      <option value="">Todos os ativos</option><option value="OPEN">Aberto</option><option value="ACKNOWLEDGED">Reconhecido</option>
+    <label>Status<select name="status" defaultValue={query.get("status") || ""}>
+      <option value="">All active</option><option value="OPEN">Open</option><option value="ACKNOWLEDGED">Acknowledged</option>
     </select></label>
-    <RemoteInventorySelect slug={slug} resource="systems" label="Sistema" allLabel="Todos" value={system} onSelect={setSystem}/>
-    <label>Ordenar por<select name="order" defaultValue={query.get("order") || "PRIORITY"}>
-      <option value="PRIORITY">Criticidade</option><option value="NEWEST">Mais recentes</option><option value="OLDEST">Mais antigos</option>
+    <RemoteInventorySelect slug={slug} resource="systems" label="System" allLabel="All" value={system} onSelect={setSystem}/>
+    <label>Sort By<select name="order" defaultValue={query.get("order") || "PRIORITY"}>
+      <option value="PRIORITY">Criticality</option><option value="NEWEST">Latest</option><option value="OLDEST">Oldest</option>
     </select></label>
-    <div><button className="primary-button">Filtrar</button><button type="reset" className="text-action" onClick={()=>{setSystem("");move({},true);}}>Limpar</button></div>
+    <div><button className="primary-button">Filter</button><button type="reset" className="text-action" onClick={()=>{setSystem("");move({},true);}}>Clear</button></div>
   </form>;
 }
 
@@ -74,9 +74,9 @@ export function QueuePages({total,page}:{total?:number;page:number}) {
     move({page:value ? String(value) : ""});
     document.querySelector<HTMLElement>(".operations-list")?.scrollIntoView({block:"start"});
   }
-  return <nav className="pagination" aria-label="Paginação da fila">
-    <button className="secondary-button" disabled={!page} onClick={()=>go(Math.min(page-1,Math.max(0,Math.ceil(total/batch)-1)))}>Anterior</button>
-    <span>{page*batch>=total ? "Página vazia" : (page*batch+1)+"–"+Math.min(total,(page+1)*batch)} de {total}</span>
-    <button className="secondary-button" disabled={(page+1)*batch>=total} onClick={()=>go(page+1)}>Próxima</button>
+  return <nav className="pagination" aria-label="Queue pagination">
+    <button className="secondary-button" disabled={!page} onClick={()=>go(Math.min(page-1,Math.max(0,Math.ceil(total/batch)-1)))}>Prev</button>
+    <span>{page*batch>=total ? "Empty Page" : (page*batch+1)+"–"+Math.min(total,(page+1)*batch)} of {total}</span>
+    <button className="secondary-button" disabled={(page+1)*batch>=total} onClick={()=>go(page+1)}>Next</button>
   </nav>;
 }

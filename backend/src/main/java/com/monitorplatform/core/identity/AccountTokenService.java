@@ -55,7 +55,7 @@ public class AccountTokenService {
 
         User user = users.findByEmailIgnoreCase(invitation.getEmail()).orElseGet(() -> {
             if (name == null || name.isBlank()) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "name_required", "Informe o nome para criar a conta.");
+                throw new ApiException(HttpStatus.BAD_REQUEST, "name_required", "Enter a name to create the account.");
             }
             passwordPolicy.validate(password);
             return users.save(new User(name, invitation.getEmail(), encoder.encode(password)));
@@ -104,7 +104,7 @@ public class AccountTokenService {
     }
 
     private ApiException invalidToken() {
-        return new ApiException(HttpStatus.BAD_REQUEST, "token_invalid", "Token inválido ou expirado.");
+        return new ApiException(HttpStatus.BAD_REQUEST, "token_invalid", "Invalid or expired token.");
     }
     public record IssuedToken(java.util.UUID id, String token, Instant expiresAt) {}
     public record AcceptedInvitation(java.util.UUID userId, java.util.UUID organizationId,

@@ -258,7 +258,7 @@ public class SystemOperationalService {
             for (Period period : values()) if (period.value.equals(value)) return period;
             throw new com.monitorplatform.core.web.ApiException(
                     org.springframework.http.HttpStatus.BAD_REQUEST,
-                    "system_operational_period_invalid", "O período deve ser 24h, 7d ou 30d.");
+                    "system_operational_period_invalid", "The period should be 24h, 7d or 30d.");
         }
     }
 

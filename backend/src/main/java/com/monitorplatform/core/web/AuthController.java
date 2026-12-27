@@ -73,7 +73,7 @@ public class AuthController {
             rateLimiter.failure(email, ip);
             progressiveDelay();
             throw new ApiException(HttpStatus.UNAUTHORIZED, "invalid_credentials",
-                    "E-mail ou senha inválidos.");
+                    "Invalid email or password.");
         }
     }
 
@@ -95,7 +95,7 @@ public class AuthController {
         AuthenticatedUser principal = principal(authentication);
         User user = users.findById(principal.id()).orElseThrow();
         if (!encoder.matches(body.currentPassword(), user.getPasswordHash())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "current_password_invalid", "Senha atual inválida.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "current_password_invalid", "Incorrect current password.");
         }
         passwordPolicy.validate(body.newPassword());
         user.setPasswordHash(encoder.encode(body.newPassword()));
@@ -136,7 +136,7 @@ public class AuthController {
 
     private AuthenticatedUser principal(Authentication authentication) {
         if (authentication == null || !(authentication.getPrincipal() instanceof AuthenticatedUser user)) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "authentication_required", "Autenticação necessária.");
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "authentication_required", "Authentication required.");
         }
         return user;
     }

@@ -3,10 +3,10 @@ import { organizationDestination, routeUiContext, settingsViewFromHash } from ".
 
 describe("routeUiContext", () => {
   it.each([
-    ["/dashboard", "Visão consolidada"],
-    ["/platform", "Governança global"],
-    ["/org/demoworks/events", "Consulta de eventos"],
-    ["/org/demoworks/servers/new", "Cadastro de servidor"],
+    ["/dashboard", "Fleet overview"],
+    ["/platform", "Global governance"],
+    ["/org/demoworks/events", "Event query"],
+    ["/org/demoworks/servers/new", "Server registration"],
   ])("maps %s to contextual help", (pathname, helpTitle) => {
     expect(routeUiContext(pathname).helpTitle).toBe(helpTitle);
   });

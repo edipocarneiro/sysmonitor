@@ -38,7 +38,7 @@ class GatewayHealthAlertEvaluatorTests {
         when(row.getObject("organization_id", UUID.class)).thenReturn(organization);
         when(row.getObject("system_id", UUID.class)).thenReturn(system);
         when(row.getObject("id", UUID.class)).thenReturn(environment);
-        when(row.getString("name")).thenReturn("Homologação");
+        when(row.getString("name")).thenReturn("Staging");
         when(row.getString("slug")).thenReturn("xyz");
         when(row.getInt("minimum")).thenReturn(3);
         when(jdbc.query(anyString(), org.mockito.ArgumentMatchers.<RowMapper<?>>any()))
@@ -55,7 +55,7 @@ class GatewayHealthAlertEvaluatorTests {
         evaluator.evaluate();
         verify(incidents).signal(eq(organization), eq(system), eq("GATEWAY_HEALTH:" + environment),
                 eq(AlertService.SourceType.GATEWAY_HEALTH), eq(environment), eq(IncidentService.Severity.WARNING),
-                eq("Limite de requisições do Gateway atingido"), eq(true), contains("3 observações"), eq(3));
+                eq("Gateway requests limit hit"), eq(true), contains("3 consecutive observations"), eq(3));
     }
 
     @Test

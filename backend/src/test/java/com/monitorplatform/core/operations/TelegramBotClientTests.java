@@ -35,7 +35,7 @@ class TelegramBotClientTests {
         server.createContext("/bot" + TOKEN + "/getMe", exchange -> respond(exchange,
                 "{\"ok\":true,\"result\":{\"username\":\"demoworks_monitor_bot\",\"first_name\":\"DemoWorks Monitor\"}}"));
         server.createContext("/bot" + TOKEN + "/getUpdates", exchange -> respond(exchange,
-                "{\"ok\":true,\"result\":[{\"update_id\":1,\"message\":{\"chat\":{\"id\":-1000000000000,\"title\":\"Alertas Monitor\",\"type\":\"supergroup\"}}}]}"));
+                "{\"ok\":true,\"result\":[{\"update_id\":1,\"message\":{\"chat\":{\"id\":-1000000000000,\"title\":\"Monitor Alerts\",\"type\":\"supergroup\"}}}]}"));
         server.start();
         try {
             TelegramBotClient client = client(server);
@@ -44,7 +44,7 @@ class TelegramBotClientTests {
 
             assertThat(discovery.botUsername()).isEqualTo("demoworks_monitor_bot");
             assertThat(discovery.chats()).containsExactly(
-                    new TelegramBotClient.Chat("-1000000000000", "Alertas Monitor", "supergroup"));
+                    new TelegramBotClient.Chat("-1000000000000", "Monitor Alerts", "supergroup"));
             assertThat(discovery.toString()).doesNotContain(TOKEN);
         } finally {
             server.stop(0);
@@ -63,11 +63,11 @@ class TelegramBotClientTests {
         try {
             TelegramBotClient client = client(server);
 
-            client.send(TOKEN, "-1000000000000", "MONITOR | ALERTA\nPlataforma: DemoWorks");
+            client.send(TOKEN, "-1000000000000", "MONITOR • ALERT\nPlatform: DemoWorks");
 
             assertThat(requestBody.get()).contains("\"chat_id\":\"-1000000000000\"")
-                    .contains("MONITOR | ALERTA")
-                    .contains("Plataforma: DemoWorks")
+                    .contains("MONITOR • ALERT")
+                    .contains("Platform: DemoWorks")
                     .doesNotContain("entities", "parse_mode");
         } finally {
             server.stop(0);

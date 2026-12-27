@@ -49,7 +49,7 @@ public class UserSessionService {
                 .filter(candidate -> reference(candidate.getId()).equals(reference))
                 .findFirst()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "session_not_found",
-                        "Sessão não encontrada."));
+                        "Session not found."));
         sessions.deleteById(session.getId());
         return session.getId().equals(currentSessionId);
     }

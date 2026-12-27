@@ -84,14 +84,14 @@ public class LoginRateLimiter {
             if (seconds == null) throw unavailable();
             if (seconds > 0) {
                 throw new RetryableApiException(HttpStatus.TOO_MANY_REQUESTS, "login_rate_limited",
-                        "Muitas tentativas. Tente novamente em " + Math.max(1, (seconds + 59) / 60) + " min.", seconds);
+                        "Too many attempts. Try again in " + Math.max(1, (seconds + 59) / 60) + " min.", seconds);
             }
         } catch (DataAccessException e) { throw unavailable(); }
     }
 
     private ApiException unavailable() {
         return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "session_store_unavailable",
-                "O serviço de autenticação está temporariamente indisponível.");
+                "The authentication service is temporarily unavailable.");
     }
 
     private String account(String identity) { return PREFIX + digest(identity); }

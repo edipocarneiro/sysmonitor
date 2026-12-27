@@ -74,7 +74,7 @@ public class InvestigationService {
 
     private static ApiException invalid() {
         return new ApiException(HttpStatus.BAD_REQUEST, "investigation_invalid",
-                "Confira o período, a página e os filtros da investigação.");
+                "Check the period, page and filters of the investigation.");
     }
 
     private static final String SOURCES = """

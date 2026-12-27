@@ -56,9 +56,9 @@ import {
 import { ImpactMap, sourceIcons } from "./impact-map";
 
 const modes = [
-  { id: "duty", label: "Plantão", icon: ChartNoAxesGantt },
-  { id: "map", label: "Impacto", icon: Workflow },
-  { id: "sequence", label: "Sequência", icon: ListTree },
+  { id: "duty", label: "Timeline", icon: ChartNoAxesGantt },
+  { id: "map", label: "Impact", icon: Workflow },
+  { id: "sequence", label: "Sequence", icon: ListTree },
 ] as const;
 const cellTime = (data: Investigation, i: number) => clock(moment(data, i), data.window.stepSeconds >= 900);
 type Props = { slug: string; options?: ReplayOptions; refreshId?: string; standalone?: boolean };
@@ -230,9 +230,9 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
       });
       return (
         <div className="replay-unavailable" role="status">
-          Entre na sua conta para ver a investigação.
+          Sign in to view this investigation.
           <Link className="primary-button" href={"/login?" + new URLSearchParams({ investigation: target })}>
-            Entrar e continuar
+            Sign in to continue
           </Link>
         </div>
       );
@@ -240,9 +240,9 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
     if (result?.failure === 403 || result?.failure === 404) {
       return (
         <div className="replay-unavailable" role="status">
-          Esta investigação não está disponível para sua conta.
+          This investigation is not available for your account.
           <Link className="secondary-button" href="/dashboard">
-            Voltar ao painel
+            Back to dashboard
           </Link>
         </div>
       );
@@ -250,9 +250,9 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
     if (result?.failure === 400) {
       return (
         <div className="replay-unavailable" role="status">
-          O período ou os filtros do link são inválidos.
+          The period or filters of the link are invalid.
           <Link className="secondary-button" href={investigationHref(slug)}>
-            Ver período atual
+            View current period
           </Link>
         </div>
       );
@@ -261,19 +261,19 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
       return (
         <div className="replay-unavailable" role="status">
           <CircleAlert size={16} />
-          Investigação temporariamente indisponível.
+          Investigation temporarily unavailable.
           <button
             className="secondary-button"
             type="button"
             onClick={() => update(period, page, end, focus, point)}
           >
-            Tentar de novo
+            Try again
           </button>
         </div>
       );
     return (
       <div className="replay-unavailable" role="status">
-        Consultando o histórico…
+        Loading history…
       </div>
     );
   }
@@ -281,9 +281,9 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
   const initialFailure = changes.find((c) => c.tone === "fail" || c.tone === "slow");
   const chosen = current?.source;
   const scope = options.systemId
-    ? rows.find((r) => r.source.system)?.source.system || "Sistema selecionado"
+    ? rows.find((r) => r.source.system)?.source.system || "Selected system"
     : options.serverId
-      ? rows.find((r) => r.source.id === options.serverId)?.source.name || "Servidor selecionado"
+      ? rows.find((r) => r.source.id === options.serverId)?.source.name || "Selected server"
       : null;
   const points = current?.slots || [];
   const sample = points[slot],
@@ -318,8 +318,8 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
   const cases = data.incidents.filter((i) => i.sourceId === chosen?.id);
   const markers = cases
     .flatMap((i) => [
-      { at: Date.parse(i.startedAt), label: "Abertura" },
-      ...(i.resolvedAt ? [{ at: Date.parse(i.resolvedAt), label: "Encerramento" }] : []),
+      { at: Date.parse(i.startedAt), label: "Opened" },
+      ...(i.resolvedAt ? [{ at: Date.parse(i.resolvedAt), label: "Closed" }] : []),
     ])
     .filter((m) => m.at >= before && m.at < after)
     .sort((a, b) => a.at - b.at);
@@ -357,22 +357,22 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
     setMode("map");
   }
   const title =
-    mode === "sequence" ? "Sequência de ocorrências" : mode === "map" ? "Mapa de impacto" : "Plantão";
+    mode === "sequence" ? "Sequence of occurrences" : mode === "map" ? "Impact map" : "Timeline";
   const pages = (
     <div className="replay-pages">
       <button
         disabled={page === 0}
         type="button"
-        aria-label="Fontes anteriores"
+        aria-label="Previous sources"
         onClick={() => update(period, page - 1, data.window.to, focus, slot)}
       >
         <ChevronLeft />
       </button>
-      <span>Fontes · {page + 1}</span>
+      <span>Sources · {page + 1}</span>
       <button
         disabled={!data.hasNext}
         type="button"
-        aria-label="Próximas fontes"
+        aria-label="Next sources"
         onClick={() => update(period, page + 1, data.window.to, focus, slot)}
       >
         <ChevronRight />
@@ -382,7 +382,7 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
   return (
     <section
       className="replay"
-      aria-label="Investigação temporal"
+      aria-label="Investigation timeline"
       style={
         {
           "--progress": (100 * (slot + 0.5)) / (last + 1) + "%",
@@ -400,7 +400,7 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
               {clock(after, span >= 86400000 || new Date(before).getDate() !== new Date(after).getDate())}
             </span>
           </div>
-          <nav className="modeTabs" aria-label="Visões da investigação">
+          <nav className="modeTabs" aria-label="Investigation views">
             {modes.map(({ id, icon: Icon, label }) => (
               <button
                 type="button"
@@ -419,14 +419,14 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
           <div className="replay-window">
             <button
               type="button"
-              aria-label="Período anterior"
+              aria-label="Previous period"
               disabled={before < earliest}
               onClick={() => update(period, page, data.window.from, focus)}
             >
               <ChevronLeft />
             </button>
             <select
-              aria-label="Janela da investigação"
+              aria-label="Investigation window"
               value={period}
               onChange={(e) => update(e.target.value, 0, end, focus)}
             >
@@ -438,7 +438,7 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
             </select>
             <button
               type="button"
-              aria-label="Período seguinte"
+              aria-label="Next period"
               disabled={!end}
               onClick={() =>
                 update(
@@ -455,25 +455,25 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
               className="live-jump"
               type="button"
               onClick={live}
-              aria-label="Voltar ao presente"
+              aria-label="Return to now"
               data-frozen={frozen}
             >
-              {frozen ? <RefreshCw /> : <RadioTower />}Agora
+              {frozen ? <RefreshCw /> : <RadioTower />}Now
             </button>
             {standalone && (
               <button
                 type="button"
                 onClick={share}
                 className="share-link"
-                aria-label="Copiar link deste instante"
-                title="Copiar link deste instante"
+                aria-label="Copy link to this timestamp"
+                title="Copy link to this timestamp"
                 data-done={copy === "copied"}
               >
                 {copy === "copied" ? <Check /> : <Link2 />}
               </button>
             )}
             {!standalone && (
-              <Link href={detailHref} className="deep-link" aria-label="Abrir investigação em página própria">
+              <Link href={detailHref} className="deep-link" aria-label="Open investigation in a separate page">
                 <Maximize2 />
               </Link>
             )}
@@ -482,27 +482,27 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
         {copy !== "idle" && (
           <div role="status" className="replay-notice">
             {copy === "copied" ? (
-              "Link do instante copiado."
+              "Timestamp link copied."
             ) : (
-              <a href={detailHref}>Abrir o endereço deste instante</a>
+              <a href={detailHref}>Open link to this timestamp</a>
             )}
           </div>
         )}
         {focus && page === 0 && !rows.some((r) => r.source.id === focus) && (
           <p className="replay-notice">
-            A origem não corresponde a uma fonte desta seleção. Exibindo os sinais do período.
+            Origin does not match a source of this selection. Displaying the period signals.
           </p>
         )}
         {!data.historyAvailable && (
           <div className="replay-notice" role="status">
             <CircleAlert />
-            Histórico indisponível. Vínculos e incidentes permanecem acessíveis.
+            History unavailable. Links and incidents remain accessible.
           </div>
         )}
         {!current && mode !== "sequence" ? (
           <div className="replay-empty">
-            {page > 0 ? "Sem mais fontes nesta página." : "Nenhuma fonte cadastrada neste escopo."}
-            {page > 0 ? pages : <Link href={"/org/" + slug + "/systems"}>Abrir sistemas</Link>}
+            {page > 0 ? "No more sources on this page." : "No source registered in this scope."}
+            {page > 0 ? pages : <Link href={"/org/" + slug + "/systems"}>Open Systems</Link>}
           </div>
         ) : (
           <div className="body" data-empty={!current}>
@@ -517,11 +517,11 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
                     >
                       <span>
                         {activeIncident.severity === "CRITICAL"
-                          ? "Incidente crítico"
+                          ? "Critical incident"
                           : activeIncident.severity === "WARNING"
-                            ? "Aviso"
-                            : "Incidente com erro"}{" "}
-                        <span className="incident-context">neste intervalo</span>
+                            ? "Warning"
+                            : "Error incident"}{" "}
+                        <span className="incident-context">in this interval</span>
                       </span>
                       <ArrowUpRight />
                     </Link>
@@ -530,11 +530,11 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
                       <RadioTower />
                       <span>
                         {affected
-                          ? affected + (affected === 1 ? " fonte com falha" : " fontes com falhas")
+                          ? affected + (affected === 1 ? " failed source" : " failed sources")
                           : visible
-                            ? "Sem falha às " + currentTime
-                            : "Sem amostras"}{" "}
-                        · {visible} de {rows.length} com leitura
+                            ? "No failure at " + currentTime
+                            : "No samples"}{" "}
+                        · {visible} of {rows.length} reporting
                       </span>
                     </div>
                   )}
@@ -545,7 +545,7 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
                     onClick={() => setCompared(!compared)}
                   >
                     <GitCompareArrows />
-                    <span>{compared ? "Comparando" : "Comparar"} com {cellTime(data, 0)}</span>
+                    <span>{compared ? "Comparing" : "Compare"} with {cellTime(data, 0)}</span>
                   </button>
                   {mode === "duty" && (
                     <button
@@ -556,7 +556,7 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
                       onClick={() => setShowFilters(!showFilters)}
                     >
                       <SlidersHorizontal />
-                      Filtros
+                      Filters
                       {activeFilters > 0 && <b>{activeFilters}</b>}
                     </button>
                   )}
@@ -609,18 +609,18 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
               {mode !== "sequence" && (page > 0 || data.hasNext) && pages}
             </div>
             {current && (
-              <aside ref={evidence} tabIndex={-1} className="inspector" data-health={signal(sample)} aria-label="Evidência selecionada">
+              <aside ref={evidence} tabIndex={-1} className="inspector" data-health={signal(sample)} aria-label="Selected evidence">
                 <div className="service">
                   <div className="inspector-heading">
-                    <span className="selected-reading">Fonte em análise</span>
+                    <span className="selected-reading">Selected source</span>
                     <button className="panel-jump" type="button" onClick={() => focusPanel(track.current)}>
-                      <ArrowUp /> Voltar ao gráfico
+                      <ArrowUp /> Back to chart
                     </button>
                   </div>
                   <div className="source-picker">
                     <span aria-hidden="true">{caption(chosen)}<ChevronDown /></span>
                     <select
-                      aria-label="Fonte em análise"
+                      aria-label="Selected source"
                       value={chosen.id}
                       title={caption(chosen)}
                       onChange={(e) => setSelected(e.target.value)}
@@ -637,7 +637,7 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
                   <span className="sub">
                     {[kinds[chosen.kind], chosen.system, chosen.environment].filter(Boolean).join(" · ")}
                   </span>
-                  {!chosen.enabled && <b className="sub">Sem coleta automática ativa</b>}
+                  {!chosen.enabled && <b className="sub">Automatic collection off</b>}
                 </div>
                 <div className="metrics">
                   <div className="sub">
@@ -646,7 +646,7 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
                   <div className="reading">{value(sample)}</div>
                   {compared && (
                     <div className="previous">
-                      Início · {value(first)}
+                      Start · {value(first)}
                       {sample && first && (
                         <b>
                           {" "}
@@ -674,22 +674,22 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
                     </Link>
                   )}
                   <strong className="state">
-                    {data.historyAvailable ? labels[signal(sample)] : "Histórico indisponível"}
+                    {data.historyAvailable ? labels[signal(sample)] : "History unavailable"}
                   </strong>
                   {sample ? (
                     <p>
-                      {sample.count.toLocaleString("pt-BR")} {sample.count === 1 ? "registro" : "registros"}
+                      {sample.count.toLocaleString("en-US")} {sample.count === 1 ? "record" : "records"}
                       {chosen.kind === "HTTP" || chosen.kind === "TCP" || chosen.kind === "EVENT"
-                        ? " · " + sample.failures + (chosen.kind === "EVENT" ? " com erro" : " com falha")
+                        ? " · " + sample.failures + (chosen.kind === "EVENT" ? " error" : " failed")
                         : ""}
                       <br />
-                      Último · {precise(sample.lastMs)}
+                      Latest · {precise(sample.lastMs)}
                     </p>
                   ) : (
                     <p>
                       {data.historyAvailable
-                        ? "Sem leitura neste intervalo. O estado é desconhecido."
-                        : "A consulta de medições falhou."}
+                        ? "No reading at this interval, state unknown."
+                        : "The measurement query failed."}
                     </p>
                   )}
                 </div>
@@ -697,20 +697,20 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
                   {firstBad >= 0 && firstBad !== slot ? (
                     <button className="jump" type="button" onClick={() => move(firstBad)}>
                       {spanIndex < 0 ? <ChevronRight /> : <Rewind />}
-                      Primeira falha · {cellTime(data, firstBad)}
+                      First failure · {cellTime(data, firstBad)}
                     </button>
                   ) : (
                     firstSlot >= 0 &&
                     firstSlot !== slot && (
                       <button className="jump" type="button" onClick={() => move(firstSlot)}>
                         <Rewind />
-                        Primeira amostra
+                        First sample
                       </button>
                     )
                   )}
                   <Link className="jump jump-primary" href={resource(slug, chosen, moment(data, slot + 1))}>
-                    Abrir{" "}
-                    {chosen.kind === "EVENT" ? "eventos" : chosen.kind === "SERVER" ? "servidor" : "monitor"}
+                    Open{" "}
+                    {chosen.kind === "EVENT" ? "events" : chosen.kind === "SERVER" ? "server" : "monitor"}
                     <ArrowUpRight />
                   </Link>
                 </div>
@@ -721,7 +721,7 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
                 ref={track}
                 tabIndex={-1}
                 className="track"
-                aria-label="Reprodução do período"
+                aria-label="Timeline playback"
                 data-collapsed={collapsed}
                 data-times={showTimes}
               >
@@ -741,7 +741,7 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
                   <button
                     type="button"
                     className="fold"
-                    aria-label={collapsed ? "Mostrar gráfico" : "Recolher gráfico"}
+                    aria-label={collapsed ? "Show chart" : "Hide chart"}
                     aria-expanded={!collapsed}
                     onClick={() => {
                       setCollapsed(!collapsed);
@@ -749,7 +749,7 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
                     }}
                   >
                     <ChevronDown aria-hidden="true" />
-                    <span>{collapsed ? "Mostrar gráfico" : "Recolher gráfico"}</span>
+                    <span>{collapsed ? "Show chart" : "Hide chart"}</span>
                   </button>
                 </div>
                 {!collapsed && (episode || initialFailure || peakSlot >= 0 || markers.length > 0) && (
@@ -759,39 +759,39 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
                     aria-expanded={showTimes}
                     onClick={() => setShowTimes(!showTimes)}
                   >
-                    Horários <ChevronDown aria-hidden="true" />
+                    Times <ChevronDown aria-hidden="true" />
                   </button>
                 )}
                 {data.historyAvailable && (
                   <div className="window-summary">
                     <strong data-alert={summary.failures > 0}>
                       {summary.count === 0
-                        ? "Sem amostras no período"
+                        ? "No samples in this window"
                         : chosen.kind === "SERVER" || chosen.kind === "HEARTBEAT"
                           ? summary.count +
-                            (summary.count === 1 ? " registro no período" : " registros no período")
+                            (summary.count === 1 ? " record in this window" : " records in this window")
                           : summary.failures +
-                            " de " +
+                            " of " +
                             summary.count +
                             (chosen.kind === "EVENT"
-                              ? " eventos com erro no período"
-                              : " verificações com falha no período")}
+                              ? " events with errors"
+                              : " checks failed")}
                     </strong>
                     {spans.length > 0 && (
                       <span>
-                        {spans.length} {spans.length === 1 ? "grupo" : "grupos"}
+                        {spans.length} {spans.length === 1 ? "group" : "groups"}
                       </span>
                     )}
                     <span className="sample-gaps">
-                      <span className="ratio-word">{summary.missing} de {points.length}</span>
+                      <span className="ratio-word">{summary.missing} of {points.length}</span>
                       <span className="ratio-slash" aria-hidden="true">{summary.missing}/{points.length}</span>
-                      {" "}intervalos sem amostra
+                      {" "}intervals missing data
                     </span>
                     {summary.first >= 0 && (
-                      <span className="summary-time">Primeiro intervalo com falha · {cellTime(data, summary.first)}</span>
+                      <span className="summary-time">First failure · {cellTime(data, summary.first)}</span>
                     )}
                     {summary.clear >= 0 && (
-                      <span className="summary-time">Primeira leitura sem falha após o desvio · {cellTime(data, summary.clear)}</span>
+                      <span className="summary-time">First passing check after failure · {cellTime(data, summary.clear)}</span>
                     )}
                   </div>
                 )}
@@ -802,26 +802,26 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
                         <CircleAlert />
                         <span>
                           {spanIndex < 0
-                            ? "Próxima falha"
+                            ? "Next failure"
                             : slot < episode.end
-                              ? "Falha selecionada"
-                              : "Última falha"}
+                              ? "Selected failure"
+                              : "Last failure"}
                           {" · "}
                           {cellTime(data, episode.start)} – {cellTime(data, episode.end)}
                         </span>
                         {spanIndex < 0 ? <ChevronRight /> : <Rewind />}
                       </button>
                       <span>
-                        {episode.failures} de {episode.count} {episode.count === 1 ? "registro" : "registros"}{" "}
-                        com falha
+                        {episode.failures} of {episode.count} {episode.count === 1 ? "record" : "records"}{" "}
+                        failed
                         {" · "}
                         {episode.end - episode.start}{" "}
-                        {episode.end - episode.start === 1 ? "intervalo" : "intervalos"} de{" "}
+                        {episode.end - episode.start === 1 ? "interval" : "intervals"} of{" "}
                         {data.window.stepSeconds / 60} min
                       </span>
                       {episode.end <= slot && (
                         <span>
-                          {signal(points[episode.end]) === "ok" ? "Sem falha" : "Sem amostra"} ·{" "}
+                          {signal(points[episode.end]) === "ok" ? "Passing" : "No data"} ·{" "}
                           {cellTime(data, episode.end)}
                         </span>
                       )}
@@ -831,8 +831,8 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
                           onClick={() => move(spans[(episodeIndex + 1) % spans.length].start)}
                         >
                           {episodeIndex + 1 === spans.length
-                            ? "Voltar à primeira falha"
-                            : "Avançar para outra falha"}
+                            ? "Back to first failure"
+                            : "Go to next failure"}
                           <ChevronRight />
                         </button>
                       )}
@@ -842,7 +842,7 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
                     <button
                       type="button"
                       className="play"
-                      aria-label={playing ? "Pausar reprodução" : "Reproduzir período"}
+                      aria-label={playing ? "Pause playback" : "Play timeline"}
                       onClick={() => {
                         if (!playing) {
                           if (slot === last) setPoint(0);
@@ -861,20 +861,20 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
                       setPlaying(false);
                       focusPanel(evidence.current);
                     }}>
-                      Evidência <ArrowDown />
+                      Evidence <ArrowDown />
                     </button>
                     <div className="steps">
                       <button
                         type="button"
                         disabled={slot === 0}
-                        aria-label="Intervalo anterior"
+                        aria-label="Previous interval"
                         onClick={() => move(slot - 1)}
                       >
                         <ChevronLeft />
                       </button>
                       <button
                         type="button"
-                        aria-label="Intervalo seguinte"
+                        aria-label="Next interval"
                         disabled={slot === last}
                         onClick={() => move(slot + 1)}
                       >
@@ -885,12 +885,12 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
                       {initialFailure && (
                         <button type="button" onClick={() => jump(initialFailure)} data-health="fail">
                           <i className="mark" />
-                          Primeiro desvio
+                          First failure
                         </button>
                       )}
                       {peakSlot >= 0 && (
                         <button type="button" onClick={() => move(peakSlot)}>
-                          Pico de {value(points[peakSlot])} · {cellTime(data, peakSlot)}
+                          Peak {value(points[peakSlot])} · {cellTime(data, peakSlot)}
                         </button>
                       )}
                     </div>
@@ -917,7 +917,7 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
                         <i
                           key={i}
                           className="incident-tick"
-                          data-open={m.label === "Abertura"}
+                          data-open={m.label === "Opened"}
                           style={{ left: (100 * (m.at - before)) / span + "%" }}
                         />
                       ))}
@@ -929,7 +929,7 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
                       min={0}
                       max={last}
                       value={slot}
-                      aria-label="Horário da investigação"
+                      aria-label="Investigation time"
                       aria-valuetext={[
                         caption(chosen),
                         currentTime,
@@ -954,7 +954,7 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
                     {markers.length > 0 && (
                       <span>
                         <i className="tick-key" />
-                        Incidentes
+                        Incidents
                       </span>
                     )}
                   </div>
@@ -967,7 +967,7 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
                       ))}
                       {markers.length > 4 && (
                         <button type="button" onClick={() => setMode("sequence")}>
-                          Ver sequência
+                          View Sequence
                         </button>
                       )}
                     </div>
@@ -984,7 +984,7 @@ function Board({ slug, options = {}, refreshId, standalone }: Props) {
 
 function delta(now: number, then: number, count?: number) {
   const diff = count ?? now - then;
-  return (diff > 0 ? "+" : "") + diff.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  return (diff > 0 ? "+" : "") + diff.toLocaleString("en-US", { maximumFractionDigits: 1 });
 }
 
 type DutyProps = {
@@ -1028,13 +1028,13 @@ function DutyView({
         const fixed = pinned.has(seriesKey(row.source));
         const failed = row.slots.some((s) => s?.failures);
         const section = fixed
-          ? "Fixadas"
+          ? "Pinned"
           : group === "kind"
             ? kinds[row.source.kind]
             : group === "system"
-              ? row.source.system || "Sem sistema associado"
+              ? row.source.system || "No associated system"
               : pins.length
-                ? "Nesta página"
+                ? "On this page"
                 : "";
         return { row, fixed, failed, section };
       })
@@ -1042,11 +1042,11 @@ function DutyView({
     return list.sort(
       (a, b) =>
         (pinned.get(seriesKey(a.row.source)) ?? pinLimit) -
-          (pinned.get(seriesKey(b.row.source)) ?? pinLimit) || a.section.localeCompare(b.section, "pt-BR"),
+          (pinned.get(seriesKey(b.row.source)) ?? pinLimit) || a.section.localeCompare(b.section, "en-US"),
     );
   }, [rows, pins, group, onlyFailures, data.historyAvailable]);
   return (
-    <section className="duty" aria-label="Fontes por período" data-compare={compare}>
+    <section className="duty" aria-label="Sources over time" data-compare={compare}>
       <div className="source-tools">
         <button
           type="button"
@@ -1054,31 +1054,31 @@ function DutyView({
           disabled={!data.historyAvailable}
           onClick={() => setOnlyFailures(!onlyFailures)}
         >
-          Só falhas da página
+          Failures on this page
         </button>
-        <select aria-label="Agrupar fontes" value={group} onChange={(e) => setGroup(e.target.value)}>
-          <option value="none">Sem agrupamento</option>
-          <option value="system">Por sistema</option>
-          <option value="kind">Por tipo</option>
+        <select aria-label="Group sources" value={group} onChange={(e) => setGroup(e.target.value)}>
+          <option value="none">No grouping</option>
+          <option value="system">By system</option>
+          <option value="kind">By type</option>
         </select>
         <span>
           {pins.length
-            ? pins.length + "/" + pinLimit + " fixadas · Agora limpa a seleção"
-            : "Fixe até 4 fontes para comparar páginas"}
+            ? pins.length + "/" + pinLimit + " pinned · Now clears the selection"
+            : "Pin up to 4 sources to compare across pages"}
         </span>
       </div>
       {!displayed.length && (
-        <p role="status">Nenhuma falha registrada nesta página. Confira a cobertura ou desative o filtro.</p>
+        <p role="status">No faults registered on this page. Check the coverage or disable the filter.</p>
       )}
       <div className="dutyHead">
-        <span>Fonte</span>
+        <span>Source</span>
         <div className="dutyAxis mono">
           {[0, 1 / 3, 2 / 3, 1].map((t) => (
             <span key={t}>{cellTime(data, Math.round(last * t))}</span>
           ))}
-          {pins.length > 0 && <b className="fixed-count">{pins.length}/{pinLimit} fixadas</b>}
+          {pins.length > 0 && <b className="fixed-count">{pins.length}/{pinLimit} pinned</b>}
         </div>
-        <span>Leitura</span>
+        <span>Reading</span>
       </div>
       {displayed.map(({ row, fixed, failed, section }, index) => {
         const source = row.source,
@@ -1097,8 +1097,8 @@ function DutyView({
                   type="button"
                   className="pin-source"
                   aria-pressed={fixed}
-                  aria-label={(fixed ? "Desafixar " : "Fixar ") + name + " · " + context}
-                  title={fixed ? "Desafixar" : "Fixar para comparar"}
+                  aria-label={(fixed ? "Unpin " : "Pin ") + name + " · " + context}
+                  title={fixed ? "Unpin" : "Pin to compare"}
                   disabled={!data.historyAvailable || (!fixed && pins.length >= pinLimit)}
                   onClick={() => togglePin(row)}
                 >
@@ -1115,7 +1115,7 @@ function DutyView({
                   <span>
                     <b>{name}</b>
                     <small>{context}</small>
-                    {failed && <small className="lane-warning">Falha no período</small>}
+                    {failed && <small className="lane-warning">Failure in window</small>}
                   </span>
                 </button>
               </div>
@@ -1131,7 +1131,7 @@ function DutyView({
                   max={last}
                   step={1}
                   value={slot}
-                  aria-label={"Horário de " + name + " · " + context}
+                  aria-label={"Time for " + name + " · " + context}
                   aria-valuetext={
                     cellTime(data, slot) + " · " + labels[signal(sample)] + " · " + value(sample)
                   }
@@ -1143,12 +1143,12 @@ function DutyView({
                 type="button"
                 className="laneValue"
                 onClick={() => open(source.id)}
-                aria-label={name + " · " + value(sample) + " · Abrir mapa"}
+                aria-label={name + " · " + value(sample) + " · Open map"}
               >
                 <span>
                   {value(sample)}
-                  {compare && <small>de {value(row.slots[0])}</small>}
-                  {failed && <small aria-hidden="true" className="lane-alert">Falha no período</small>}
+                  {compare && <small>of {value(row.slots[0])}</small>}
+                  {failed && <small aria-hidden="true" className="lane-alert">Failure in window</small>}
                 </span>
                 <ChevronRight />
               </button>
@@ -1186,8 +1186,8 @@ function SequenceView({
       {!changes.length && (
         <div className="replay-empty">
           {available
-            ? "Nenhuma mudança de estado registrada nesta seleção."
-            : "Nenhum incidente registrado no período."}
+            ? "No state changes registered in this selection."
+            : "No incident recorded during the period."}
         </div>
       )}
       {changes.slice(current * 7, current * 7 + 7).map((change, i) => (
@@ -1203,22 +1203,22 @@ function SequenceView({
           </button>
           {change.incident && (
             <Link href={"/org/" + slug + "/operations?tab=incidents&incident=" + change.incident}>
-              Incidente
+              Incident
             </Link>
           )}
         </div>
       ))}
       {(more || partial) && (
         <p className="sub">
-          {partial ? "Sinais desta página e das fontes fixadas. " : ""}
-          {more ? "Exibindo até 80 incidentes." : ""}
+          {partial ? "Signals from this page and pinned sources. " : ""}
+          {more ? "Displaying up to 80 incidents." : ""}
         </p>
       )}
       {last > 0 && (
         <div className="replay-pages">
           <button
             type="button"
-            aria-label="Registros anteriores"
+            aria-label="Previous records"
             disabled={!current}
             onClick={() => setPage(current - 1)}
           >
@@ -1227,7 +1227,7 @@ function SequenceView({
           {current + 1} / {last + 1}
           <button
             type="button"
-            aria-label="Próximos registros"
+            aria-label="Next records"
             disabled={current === last}
             onClick={() => setPage(current + 1)}
           >

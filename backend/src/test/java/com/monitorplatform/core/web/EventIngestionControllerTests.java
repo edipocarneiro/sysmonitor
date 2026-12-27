@@ -61,7 +61,7 @@ class EventIngestionControllerTests {
     void retryableFailuresIncludeRetryAfter() throws Exception {
         when(ingestion.ingest(eq("structured-key"), anyList())).thenThrow(
                 new RetryableApiException(HttpStatus.TOO_MANY_REQUESTS,
-                        "ingestion_rate_limited", "Tente novamente.", 3));
+                        "ingestion_rate_limited", "Try again.", 3));
 
         mockMvc.perform(post("/api/v1/ingest/events")
                         .header("Authorization", "Bearer structured-key")

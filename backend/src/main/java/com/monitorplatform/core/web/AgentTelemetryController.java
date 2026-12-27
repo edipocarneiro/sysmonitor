@@ -37,7 +37,7 @@ public class AgentTelemetryController {
     private static String bearer(String authorization) {
         if (authorization == null || !authorization.startsWith("Bearer ")) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "agent_credential_invalid",
-                    "Credencial do agente inválida.");
+                    "Invalid agent credentials.");
         }
         return authorization.substring(7).trim();
     }
@@ -76,10 +76,10 @@ public class AgentTelemetryController {
         ServerDiskSnapshot toSnapshot() {
             if (availableBytes > totalBytes) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "telemetry_values_invalid",
-                        "O espaço disponível não pode superar o espaço total.");
+                        "The available space cannot exceed the total space.");
             }
             if ((totalInodes == null) != (freeInodes == null) || (freeInodes != null && freeInodes > totalInodes)) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "telemetry_values_invalid", "Contagem de inodes inválida.");
+                throw new ApiException(HttpStatus.BAD_REQUEST, "telemetry_values_invalid", "Invalid inode count.");
             }
             return new ServerDiskSnapshot(mountPoint, filesystem, totalBytes, availableBytes, totalInodes, freeInodes);
         }

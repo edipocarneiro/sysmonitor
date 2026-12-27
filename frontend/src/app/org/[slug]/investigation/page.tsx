@@ -25,11 +25,11 @@ export default function InvestigationPage() {
     <AppShell tenantSlug={slug}>
       <header className="page-header replay-heading">
         <div>
-          <h1>Investigação</h1>
+          <h1>Investigation</h1>
         </div>
         {(options.serverId || options.systemId || options.focus || options.end) && (
           <Link href={investigationHref(slug)} className="secondary-button">
-            Todas as fontes
+            All sources
           </Link>
         )}
       </header>

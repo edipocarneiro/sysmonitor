@@ -26,5 +26,5 @@ export type HeartbeatReceipt={id:string;timestamp:string};
 export type HeartbeatHistory={generatedAt:string;receipts:HeartbeatReceipt[]};
 export type MonitorExecution = { id:string;timestamp:string;status:"UP"|"DOWN";responseTimeMs:number;httpStatus?:number;error?:string };
 export type MonitorHistory = { generatedAt:string;executions:MonitorExecution[] };
-export const monitorStateLabels:Record<MonitorState,string>={UP:"Disponível",DEGRADED:"Em confirmação",DOWN:"Indisponível",UNKNOWN:"Sem leitura"};
-export const signalCoverageLabels:Record<SignalCoverageState,string>={CURRENT:"Coleta atual",PARTIAL:"Cobertura parcial",STALE:"Coleta desatualizada",NO_DATA:"Sem coleta automática"};
+export const monitorStateLabels:Record<MonitorState,string>={UP:"Available",DEGRADED:"Pending confirmation",DOWN:"Unavailable",UNKNOWN:"No reading"};
+export const signalCoverageLabels:Record<SignalCoverageState,string>={CURRENT:"Up to date",PARTIAL:"Partial coverage",STALE:"Stale data",NO_DATA:"No automatic collection"};

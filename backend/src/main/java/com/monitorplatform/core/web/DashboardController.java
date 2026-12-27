@@ -55,7 +55,7 @@ public class DashboardController {
     }
 
     private AuthenticatedUser principal(Authentication auth) {
-        if (auth == null || !(auth.getPrincipal() instanceof AuthenticatedUser user)) throw new ApiException(HttpStatus.UNAUTHORIZED, "authentication_required", "Autenticação necessária.");
+        if (auth == null || !(auth.getPrincipal() instanceof AuthenticatedUser user)) throw new ApiException(HttpStatus.UNAUTHORIZED, "authentication_required", "Authentication required.");
         return user;
     }
 }

@@ -64,7 +64,7 @@ public class IngestionCredentialService {
 
     private ApiException unauthorized() {
         return new ApiException(HttpStatus.UNAUTHORIZED, "ingestion_credential_invalid",
-                "Credencial de ingestão inválida.");
+                "Invalid ingestion credentials.");
     }
 
     public record AuthorizedEnvironment(UUID keyId, UUID organizationId,

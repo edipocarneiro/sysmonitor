@@ -15,13 +15,13 @@ const displayFont = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Operações — Monitor", template: "%s — Monitor" },
-  description: "Monitoramento centralizado de aplicações e infraestrutura",
+  title: { default: "Operations — Monitor", template: "%s — Monitor" },
+  description: "Application and infrastructure monitoring",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="pt-BR" className={displayFont.variable} data-scroll-behavior="smooth">
+    <html lang="en-US" className={displayFont.variable} data-scroll-behavior="smooth">
       <body><ShellSessionProvider><ConfirmDialogProvider>{children}</ConfirmDialogProvider></ShellSessionProvider></body>
     </html>
   );

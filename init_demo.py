@@ -15,9 +15,9 @@ lines = (root / ".env.example").read_text(encoding="utf-8").splitlines()
 try:
     fd = os.open(root / ".env", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
 except FileExistsError:
-    raise SystemExit(".env já existe. Nenhum arquivo foi alterado.")
+    raise SystemExit(".env already exists. No files were changed.")
 with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as out:
     for line in lines:
         key, _, default = line.partition("=")
         out.write(f"{key}={values.get(key, default)}\n")
-print("Configuração local criada em .env. Consulte o README para entrar.")
+print("Local settings saved in .env. See the README for sign-in instructions.")

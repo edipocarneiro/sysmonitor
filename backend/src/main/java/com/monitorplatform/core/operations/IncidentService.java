@@ -51,7 +51,7 @@ public class IncidentService {
         }
         if(current.isEmpty())return null;
         IncidentView incident=current.getFirst();jdbc.update("UPDATE incidents SET status='RESOLVED',resolved_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE organization_id=? AND id=?",org,incident.id());
-        addEvent(org,incident.id(),"RECOVERED",message,null);alerts.evaluate(org,incident.id(),problemKey,sourceType,true,"Recuperado: "+title,message);
+        addEvent(org,incident.id(),"RECOVERED",message,null);alerts.evaluate(org,incident.id(),problemKey,sourceType,true,"Recovered: "+title,message);
         return detail(org,incident.id()).incident();
     }
 
@@ -115,7 +115,7 @@ public class IncidentService {
     public Detail changeStatus(UUID org,UUID id,Status status,String cause,UUID actor){IncidentView incident=jdbc.query("SELECT * FROM incidents WHERE organization_id=? AND id=? FOR UPDATE", this::incident, org, id)
             .stream().findFirst().orElseThrow(this::notFound);
         if(status==Status.ACKNOWLEDGED && incident.status()==Status.ACKNOWLEDGED) return detail(org,id);
-        if(status==Status.OPEN)throw new ApiException(HttpStatus.BAD_REQUEST,"incident_reopen_unsupported","Uma recorrência cria um novo incidente.");if(incident.status()==Status.RESOLVED)throw new ApiException(HttpStatus.CONFLICT,"incident_already_resolved","O incidente já está resolvido.");if(status==Status.ACKNOWLEDGED){jdbc.update("UPDATE incidents SET status='ACKNOWLEDGED',acknowledged_at=CURRENT_TIMESTAMP,cause=COALESCE(?,cause),updated_at=CURRENT_TIMESTAMP WHERE organization_id=? AND id=?",blank(cause),org,id);addEvent(org,id,"ACKNOWLEDGED","Incidente reconhecido pelo operador.",actor);}else{jdbc.update("UPDATE incidents SET status='RESOLVED',resolved_at=CURRENT_TIMESTAMP,cause=COALESCE(?,cause),updated_at=CURRENT_TIMESTAMP WHERE organization_id=? AND id=?",blank(cause),org,id);addEvent(org,id,"RESOLVED","Incidente resolvido manualmente.",actor);alerts.evaluate(org,id,incident.problemKey(),incident.sourceType(),true,"Resolvido: "+incident.title(),"Incidente resolvido manualmente.");}return detail(org,id);}
+        if(status==Status.OPEN)throw new ApiException(HttpStatus.BAD_REQUEST,"incident_reopen_unsupported","A recurrence creates a new incident.");if(incident.status()==Status.RESOLVED)throw new ApiException(HttpStatus.CONFLICT,"incident_already_resolved","The incident is already resolved.");if(status==Status.ACKNOWLEDGED){jdbc.update("UPDATE incidents SET status='ACKNOWLEDGED',acknowledged_at=CURRENT_TIMESTAMP,cause=COALESCE(?,cause),updated_at=CURRENT_TIMESTAMP WHERE organization_id=? AND id=?",blank(cause),org,id);addEvent(org,id,"ACKNOWLEDGED","Incident acknowledged by operator.",actor);}else{jdbc.update("UPDATE incidents SET status='RESOLVED',resolved_at=CURRENT_TIMESTAMP,cause=COALESCE(?,cause),updated_at=CURRENT_TIMESTAMP WHERE organization_id=? AND id=?",blank(cause),org,id);addEvent(org,id,"RESOLVED","Incident resolved manually.",actor);alerts.evaluate(org,id,incident.problemKey(),incident.sourceType(),true,"Resolved: "+incident.title(),"Incident resolved manually.");}return detail(org,id);}
     private void addEvent(UUID org, UUID incident, String type, String message, UUID actor) {
         addEvent(org, incident, type, message, actor, null);
     }
@@ -131,7 +131,7 @@ public class IncidentService {
     private TimelineEvent event(ResultSet rs,int row)throws SQLException{return new TimelineEvent(rs.getObject("id",UUID.class),rs.getString("type"),rs.getString("message"),rs.getObject("actor_user_id",UUID.class),instant(rs,"occurred_at"),rs.getObject("evidence_event_id",UUID.class));}
     private Instant instant(ResultSet rs,String column)throws SQLException{var value=rs.getTimestamp(column);return value==null?null:value.toInstant();}
     private String blank(String value){return value==null||value.isBlank()?null:value.trim().substring(0,Math.min(1000,value.trim().length()));}
-    private ApiException notFound(){return new ApiException(HttpStatus.NOT_FOUND,"incident_not_found","Incidente não encontrado.");}
+    private ApiException notFound(){return new ApiException(HttpStatus.NOT_FOUND,"incident_not_found","Incident not found.");}
     public enum Severity{WARNING,ERROR,CRITICAL} public enum Status{OPEN,ACKNOWLEDGED,RESOLVED}
     public record IncidentView(UUID id,UUID systemId,String problemKey,AlertService.SourceType sourceType,UUID sourceId,Severity severity,String title,Status status,String cause,Instant startedAt,Instant acknowledgedAt,Instant resolvedAt,Instant updatedAt){}
     public record TimelineEvent(UUID id,String type,String message,UUID actorUserId,Instant occurredAt,UUID evidenceEventId){}

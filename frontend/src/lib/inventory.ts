@@ -78,24 +78,24 @@ export type Page<T> = { content: T[]; totalElements: number; totalPages: number;
 
 export const kindLabels: Record<SystemKind, string> = {
   API: "API", BACKEND: "Backend", FRONTEND: "Frontend", WORKER: "Worker",
-  SERVICE: "Serviço", DATABASE: "Banco de dados", EXTERNAL: "Serviço externo", OTHER: "Outro",
+  SERVICE: "Service", DATABASE: "Database", EXTERNAL: "External service", OTHER: "Other",
 };
 export const criticalityLabels: Record<SystemCriticality, string> = {
-  LOW: "Baixa", MEDIUM: "Média", HIGH: "Alta", CRITICAL: "Crítica",
+  LOW: "Low", MEDIUM: "Medium", HIGH: "High", CRITICAL: "Critical",
 };
 export const environmentLabels: Record<EnvironmentType, string> = {
-  PRODUCTION: "Produção", STAGING: "Homologação", DEVELOPMENT: "Desenvolvimento",
-  TEST: "Teste", OTHER: "Outro",
+  PRODUCTION: "Production", STAGING: "Staging", DEVELOPMENT: "Development",
+  TEST: "Test", OTHER: "Other",
 };
 export const serverTypeLabels: Record<ServerType, string> = {
-  VPS: "VPS", VIRTUAL_MACHINE: "Máquina virtual", PHYSICAL: "Máquina física",
-  CONTAINER_HOST: "Host de contêineres", OTHER: "Outro",
+  VPS: "VPS", VIRTUAL_MACHINE: "Virtual host", PHYSICAL: "Physical machine",
+  CONTAINER_HOST: "Container Host", OTHER: "Other",
 };
 export const serverStatusLabels: Record<ServerStatus, string> = {
-  ACTIVE: "Ativo", DISABLED: "Desativado", ARCHIVED: "Arquivado",
+  ACTIVE: "Active", DISABLED: "Deactivated", ARCHIVED: "Archived",
 };
 export const monitoringMethodLabels: Record<ServerMonitoringMethod, string> = {
-  MANUAL: "Cadastro manual", AGENT: "Agente Monitor",
+  MANUAL: "Manual registration", AGENT: "Monitor agent",
 };
 
 export function slugify(value: string) {
@@ -115,7 +115,7 @@ export function optional(value: FormDataEntryValue | null) {
 export function formatServicePorts(ports: number[] = []) {
   const values = [...new Set(ports)].filter(port => Number.isInteger(port) && port >= 1 && port <= 65535)
     .sort((left, right) => left - right);
-  if (!values.length) return "Não informada";
+  if (!values.length) return "Not provided";
   if (values.length <= 3) return values.join(", ");
   return `${values.slice(0, 3).join(", ")} +${values.length - 3}`;
 }

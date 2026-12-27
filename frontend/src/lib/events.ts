@@ -31,8 +31,8 @@ export type EventDetail = EventItem & {
 };
 
 export const eventLevelLabels: Record<EventLevel, string> = {
-  INFO: "Informação",
-  WARN: "Atenção",
-  ERROR: "Erro",
-  CRITICAL: "Crítico",
+  INFO: "Info",
+  WARN: "Warning",
+  ERROR: "Error",
+  CRITICAL: "Critical",
 };

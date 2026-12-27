@@ -40,10 +40,10 @@ export function DashboardMetricFilter({
     type="button"
     aria-pressed={active}
     aria-controls={controls}
-    aria-label={`${label}: ${value.toLocaleString("pt-BR")}. ${active ? "Filtro ativo" : "Aplicar filtro"}`}
+    aria-label={`${label}: ${value.toLocaleString("en-US")}. ${active ? "Active filter" : "Apply Filter"}`}
     onClick={onSelect}
   >
-    <MetricContent label={label} value={value} icon={icon} action={active ? "Filtro ativo" : "Filtrar"} actionIcon={<ListFilter />} filterAction />
+    <MetricContent label={label} value={value} icon={icon} action={active ? "Active filter" : "Filter"} actionIcon={<ListFilter />} filterAction />
   </button>;
 }
 
@@ -53,7 +53,7 @@ export function DashboardMetricLink({
   value,
   icon,
   href,
-  action = "Abrir lista",
+  action = "Open List",
   tone = "neutral",
 }: {
   id: string;
@@ -72,7 +72,7 @@ export function DashboardMetricLink({
 function MetricContent({ label, value, icon, action, actionIcon, filterAction = false }: MetricContentProps) {
   return <>
     <span className="dashboard-metric-icon">{icon}</span>
-    <strong>{value.toLocaleString("pt-BR")}</strong>
+    <strong>{value.toLocaleString("en-US")}</strong>
     <span className="dashboard-metric-label">{label}</span>
     <span className={`dashboard-metric-action ${filterAction ? "dashboard-metric-filter-action" : ""}`} aria-hidden={filterAction || undefined}><span>{action}</span> {actionIcon}</span>
   </>;

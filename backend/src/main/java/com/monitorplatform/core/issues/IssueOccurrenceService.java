@@ -35,11 +35,11 @@ public class IssueOccurrenceService {
     public Evidence recent(UUID organizationId, UUID issueId, int size) {
         if (size < 1 || size > MAX_SIZE) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "issue_occurrence_size_invalid",
-                    "A quantidade de ocorrências deve estar entre 1 e 10.");
+                    "The number of occurrences must be between 1 and 10.");
         }
         Issue issue = issues.findByIdAndOrganizationId(issueId, organizationId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND,
-                        "issue_not_found", "Erro agrupado não encontrado."));
+                        "issue_not_found", "Issue not found."));
         ensureAvailable();
 
         String sql = """
@@ -68,10 +68,10 @@ public class IssueOccurrenceService {
             String latestStackTrace = parsed.isEmpty() ? null : parsed.getFirst().stackTrace();
             return new Evidence(Instant.now(), issue.getEnvironmentId(), latestStackTrace, occurrences);
         } catch (ClickHouseClient.ClickHouseUnavailableException exception) {
-            throw unavailable("Ocorrências temporariamente indisponíveis.");
+            throw unavailable("Events temporarily unavailable.");
         } catch (RuntimeException exception) {
             if (exception instanceof ApiException apiException) throw apiException;
-            throw unavailable("Resposta das ocorrências temporariamente inválida.");
+            throw unavailable("The occurrence history returned an invalid response.");
         }
     }
 
@@ -92,7 +92,7 @@ public class IssueOccurrenceService {
 
     private void ensureAvailable() {
         if (!properties.isEnabled()) {
-            throw unavailable("Ocorrências temporariamente indisponíveis.");
+            throw unavailable("Events temporarily unavailable.");
         }
     }
 

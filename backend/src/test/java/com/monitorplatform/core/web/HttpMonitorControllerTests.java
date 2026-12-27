@@ -63,7 +63,7 @@ class HttpMonitorControllerTests {
         AuthenticatedUser user = user();
         allowViewer(organization, user);
         HttpMonitor monitor = new HttpMonitor(organization.getId(), UUID.randomUUID(),
-                UUID.randomUUID(), "API pública", "https://example.com/health",
+                UUID.randomUUID(), "Public API", "https://example.com/health",
                 MonitorHttpMethod.GET, 60, 5_000, 200, true);
         when(service.require(organization.getId(), monitor.getId())).thenReturn(monitor);
 
@@ -71,7 +71,7 @@ class HttpMonitorControllerTests {
                         .with(authentication(token(user))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(monitor.getId().toString()))
-                .andExpect(jsonPath("$.name").value("API pública"));
+                .andExpect(jsonPath("$.name").value("Public API"));
     }
 
     @Test

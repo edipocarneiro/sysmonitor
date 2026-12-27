@@ -54,7 +54,7 @@ public class ServerMetricHistoryWriter {
         } catch (ClickHouseClient.ClickHouseUnavailableException exception) {
             throw new RetryableApiException(HttpStatus.SERVICE_UNAVAILABLE,
                     "server_metric_ingestion_unavailable",
-                    "O histórico de métricas está temporariamente indisponível.", 5);
+                    "Metric history is temporarily unavailable.", 5);
         } catch (JacksonException exception) {
             throw new IllegalStateException("Unable to serialize server metric sample", exception);
         }

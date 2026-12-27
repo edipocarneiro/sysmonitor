@@ -77,38 +77,38 @@ public class AlertService {
     }
 
     public TelegramBotClient.Discovery discoverTelegramChats(String token) {
-        if (!validTelegramToken(token)) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_telegram_token", "Informe o token completo fornecido pelo BotFather.");
+        if (!validTelegramToken(token)) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_telegram_token", "Enter the complete token from BotFather.");
         try { return telegram.discover(token.trim()); }
-        catch (TelegramBotClient.TelegramApiException exception) { throw new ApiException(HttpStatus.BAD_GATEWAY, "telegram_bot_rejected", "O Telegram rejeitou o token ou a consulta. Confirme o token e tente novamente."); }
-        catch (InterruptedException exception) { Thread.currentThread().interrupt(); throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "telegram_unavailable", "A consulta ao Telegram foi interrompida. Tente novamente."); }
-        catch (Exception exception) { throw new ApiException(HttpStatus.BAD_GATEWAY, "telegram_unavailable", "Não foi possível consultar o Telegram agora. Tente novamente."); }
+        catch (TelegramBotClient.TelegramApiException exception) { throw new ApiException(HttpStatus.BAD_GATEWAY, "telegram_bot_rejected", "Telegram rejected the token or query. Confirm the token and try again."); }
+        catch (InterruptedException exception) { Thread.currentThread().interrupt(); throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "telegram_unavailable", "Telegram query has been interrupted. Try again."); }
+        catch (Exception exception) { throw new ApiException(HttpStatus.BAD_GATEWAY, "telegram_unavailable", "Could not contact Telegram. Try again."); }
     }
 
     @Transactional
     public void deleteChannel(UUID org, UUID id) {
         Long rules = jdbc.queryForObject("SELECT count(*) FROM alert_rules WHERE organization_id=? AND channel_id=? AND archived_at IS NULL", Long.class, org, id);
-        if (rules != null && rules > 0) throw new ApiException(HttpStatus.CONFLICT, "alert_channel_in_use", "Remova ou altere as regras que usam este canal.");
+        if (rules != null && rules > 0) throw new ApiException(HttpStatus.CONFLICT, "alert_channel_in_use", "Remove or change the rules that use this channel.");
         Long pending = jdbc.queryForObject("SELECT count(*) FROM alert_notifications WHERE organization_id=? AND channel_id=? AND status IN ('PENDING','RETRY')", Long.class, org, id);
-        if (pending != null && pending > 0) throw new ApiException(HttpStatus.CONFLICT, "alert_channel_has_pending_deliveries", "Aguarde as entregas pendentes antes de excluir este canal.");
+        if (pending != null && pending > 0) throw new ApiException(HttpStatus.CONFLICT, "alert_channel_has_pending_deliveries", "Wait for pending deliveries before deleting this channel.");
         int updated = jdbc.update("""
                 UPDATE alert_channels SET enabled=FALSE,archived_at=CURRENT_TIMESTAMP,encrypted_secret=NULL,
                   callmebot_enabled=FALSE,encrypted_callmebot_credentials=NULL,callmebot_phone_hint=NULL,
                   updated_at=CURRENT_TIMESTAMP
                 WHERE organization_id=? AND id=? AND archived_at IS NULL
                 """, org, id);
-        if (updated != 1) throw notFound("alert_channel_not_found", "Canal não encontrado.");
+        if (updated != 1) throw notFound("alert_channel_not_found", "Channel not found.");
     }
 
     @Transactional
     public TestDeliveryResult testChannel(UUID org, UUID id) {
         ChannelView channel = channel(org, id);
-        if (!channel.enabled()) throw new ApiException(HttpStatus.CONFLICT, "alert_channel_disabled", "Ative o canal antes de testar a entrega.");
+        if (!channel.enabled()) throw new ApiException(HttpStatus.CONFLICT, "alert_channel_disabled", "Activate the channel before testing the delivery.");
         Long recent = jdbc.queryForObject("SELECT count(*) FROM alert_notifications WHERE organization_id=? AND channel_id=? AND kind='TEST' AND created_at>CURRENT_TIMESTAMP-INTERVAL '1 minute'", Long.class, org, id);
-        if (recent != null && recent > 0) throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "alert_test_rate_limited", "Aguarde um minuto antes de testar este canal novamente.");
+        if (recent != null && recent > 0) throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "alert_test_rate_limited", "Wait one minute before testing this channel again.");
         Instant createdAt = Instant.now();
         ResourceContext context = platformContext(org);
-        String title = "[Monitor] Teste do canal " + channel.name();
-        String body = "Esta é uma entrega de teste da organização atual. O recebimento confirma o caminho até o destino configurado.";
+        String title = "[Monitor] Channel test " + channel.name();
+        String body = "This is a test delivery from the current organization. Receiving confirms the path to the configured destination.";
         List<NotificationView> deliveries = new ArrayList<>();
         for (DeliveryProvider provider : deliveryProviders(channel)) {
             UUID notificationId = UuidV7.randomUuid();
@@ -149,7 +149,7 @@ public class AlertService {
     @Transactional
     public void deleteRule(UUID org, UUID id) {
         if (jdbc.update("UPDATE alert_rules SET enabled=FALSE,archived_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE organization_id=? AND id=? AND archived_at IS NULL", org, id) != 1)
-            throw notFound("alert_rule_not_found", "Regra não encontrada.");
+            throw notFound("alert_rule_not_found", "Rule not found.");
     }
 
     @Transactional(readOnly = true)
@@ -158,19 +158,19 @@ public class AlertService {
     @Transactional
     public MaintenanceView createMaintenance(UUID org, MaintenanceInput input) {
         if (input.startsAt() == null || input.endsAt() == null || !input.endsAt().isAfter(input.startsAt()) || input.reason() == null || input.reason().isBlank())
-            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_maintenance_window", "Informe início, fim e motivo válidos.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_maintenance_window", "Enter a valid start, end and reason.");
         UUID id = UuidV7.randomUuid();
         jdbc.update("INSERT INTO maintenance_windows(id,organization_id,starts_at,ends_at,reason) VALUES(?,?,?,?,?)", id, org, timestamp(input.startsAt()), timestamp(input.endsAt()), input.reason().trim());
         return jdbc.query("SELECT * FROM maintenance_windows WHERE organization_id=? AND id=?", this::maintenanceView, org, id).getFirst();
     }
 
-    @Transactional public void deleteMaintenance(UUID org, UUID id) { if (jdbc.update("DELETE FROM maintenance_windows WHERE organization_id=? AND id=?", org, id) != 1) throw notFound("maintenance_window_not_found", "Janela de manutenção não encontrada."); }
+    @Transactional public void deleteMaintenance(UUID org, UUID id) { if (jdbc.update("DELETE FROM maintenance_windows WHERE organization_id=? AND id=?", org, id) != 1) throw notFound("maintenance_window_not_found", "Maintenance window not found."); }
 
     @Transactional(readOnly = true)
     public NotificationPage notifications(UUID org, int page, int size, DeliveryStatus status,
             String destination, Instant from, Instant to) {
         if (from != null && to != null && !from.isBefore(to)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_period", "A data final deve ser posterior ao início.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_period", "The final date shall be after the beginning.");
         }
         StringBuilder query = new StringBuilder("""
                 FROM alert_notifications n LEFT JOIN alert_channels c
@@ -221,29 +221,29 @@ public class AlertService {
                 queued++;
             }
             if (queued > 0) jdbc.update("INSERT INTO incident_events(id,organization_id,incident_id,type,message) VALUES(?,?,?,?,?)", UuidV7.randomUuid(), org, incidentId,
-                    suppressed ? "ALERT_SUPPRESSED" : "ALERT_QUEUED", suppressed ? "Notificações suprimidas por mute ou manutenção." : queued + (queued == 1 ? " entrega adicionada à fila." : " entregas adicionadas à fila."));
+                    suppressed ? "ALERT_SUPPRESSED" : "ALERT_QUEUED", suppressed ? "Notifications deleted by mute or maintenance." : queued + (queued == 1 ? " delivery queued." : " deliveries queued."));
         }
     }
 
     private void validateChannel(ChannelInput input, boolean telegramSecretRequired, boolean callMeBotCredentialsRequired) {
-        if (input.name() == null || input.name().isBlank() || input.type() == null || input.destination() == null || input.destination().isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_alert_channel", "Informe nome, tipo e destino do canal.");
-        if (input.type() == ChannelType.EMAIL && !input.destination().matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_alert_email", "Informe um e-mail válido.");
-        if (input.type() == ChannelType.WEBHOOK && !input.destination().startsWith("https://")) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_alert_webhook", "Use uma URL HTTPS para o webhook.");
-        if (input.type() == ChannelType.TELEGRAM && !input.destination().matches("^-?[0-9]{1,20}$|^@[A-Za-z][A-Za-z0-9_]{4,31}$")) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_telegram_chat", "Selecione uma conversa válida do Telegram.");
-        if (input.type() == ChannelType.TELEGRAM && telegramSecretRequired && !validTelegramToken(input.secret())) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_telegram_token", "Informe o token completo fornecido pelo BotFather.");
-        if (input.callMeBotEnabled() && input.type() != ChannelType.TELEGRAM) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_callmebot_channel", "O CallMeBot pode ser habilitado somente junto de um canal Telegram.");
+        if (input.name() == null || input.name().isBlank() || input.type() == null || input.destination() == null || input.destination().isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_alert_channel", "Enter a channel name, type and destination.");
+        if (input.type() == ChannelType.EMAIL && !input.destination().matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_alert_email", "Enter a valid email address.");
+        if (input.type() == ChannelType.WEBHOOK && !input.destination().startsWith("https://")) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_alert_webhook", "Use an HTTPS URL for webhook.");
+        if (input.type() == ChannelType.TELEGRAM && !input.destination().matches("^-?[0-9]{1,20}$|^@[A-Za-z][A-Za-z0-9_]{4,31}$")) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_telegram_chat", "Select a valid Telegram conversation.");
+        if (input.type() == ChannelType.TELEGRAM && telegramSecretRequired && !validTelegramToken(input.secret())) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_telegram_token", "Enter the complete token from BotFather.");
+        if (input.callMeBotEnabled() && input.type() != ChannelType.TELEGRAM) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_callmebot_channel", "CallMeBot requires a Telegram channel.");
         boolean phoneProvided = hasText(input.callMeBotPhone()); boolean apiKeyProvided = hasText(input.callMeBotApiKey());
-        if (phoneProvided != apiKeyProvided) throw new ApiException(HttpStatus.BAD_REQUEST, "incomplete_callmebot_credentials", "Informe o telefone e a chave de API do CallMeBot.");
+        if (phoneProvided != apiKeyProvided) throw new ApiException(HttpStatus.BAD_REQUEST, "incomplete_callmebot_credentials", "Enter the CallMeBot phone number and API key.");
         if (input.callMeBotEnabled() && (callMeBotCredentialsRequired || phoneProvided)) {
             try { CallMeBotClient.requireCredentials(normalizePhone(input.callMeBotPhone()), input.callMeBotApiKey() == null ? null : input.callMeBotApiKey().trim()); }
-            catch (IllegalArgumentException exception) { throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_callmebot_credentials", "Informe um telefone com DDI e uma chave de API válidos do CallMeBot."); }
+            catch (IllegalArgumentException exception) { throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_callmebot_credentials", "Enter a valid international phone number and CallMeBot API key."); }
         }
     }
 
     private void validateRule(UUID org, RuleInput input) {
-        if (input.name() == null || input.name().isBlank() || input.sourceType() == null || input.channelId() == null || input.minimumOccurrences() < 1 || input.cooldownSeconds() < 0 || input.cooldownSeconds() > 604800) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_alert_rule", "Informe uma regra de alerta válida.");
+        if (input.name() == null || input.name().isBlank() || input.sourceType() == null || input.channelId() == null || input.minimumOccurrences() < 1 || input.cooldownSeconds() < 0 || input.cooldownSeconds() > 604800) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_alert_rule", "Enter a valid alert rule.");
         ChannelView target = channel(org, input.channelId());
-        if (input.enabled() && !target.enabled()) throw new ApiException(HttpStatus.CONFLICT, "alert_rule_channel_disabled", "Ative o canal antes de habilitar esta regra.");
+        if (input.enabled() && !target.enabled()) throw new ApiException(HttpStatus.CONFLICT, "alert_rule_channel_disabled", "Activate the channel before you enable this rule.");
     }
 
     private List<DeliveryProvider> deliveryProviders(ChannelView channel) {
@@ -256,10 +256,10 @@ public class AlertService {
     private String phoneHint(String phone) { return "••••" + phone.substring(Math.max(0, phone.length() - 4)); }
     private boolean validTelegramToken(String value) { return value != null && value.trim().matches("^[0-9]{5,20}:[A-Za-z0-9_-]{20,128}$"); }
     private boolean hasText(String value) { return value != null && !value.isBlank(); }
-    private ResourceContext platformContext(UUID org) { return jdbc.query("SELECT display_name FROM organizations WHERE id=?", (rs,row) -> new ResourceContext(rs.getString(1), ResourceType.PLATFORM, rs.getString(1)), org).stream().findFirst().orElseThrow(() -> notFound("organization_not_found", "Organização não encontrada.")); }
+    private ResourceContext platformContext(UUID org) { return jdbc.query("SELECT display_name FROM organizations WHERE id=?", (rs,row) -> new ResourceContext(rs.getString(1), ResourceType.PLATFORM, rs.getString(1)), org).stream().findFirst().orElseThrow(() -> notFound("organization_not_found", "Organization not found.")); }
     private ResourceContext incidentContext(UUID org, UUID incidentId) { return jdbc.query("SELECT o.display_name,CASE WHEN i.system_id IS NULL THEN 'PLATFORM' ELSE 'APPLICATION' END resource_type,COALESCE(s.name,o.display_name) resource_name FROM organizations o JOIN incidents i ON i.organization_id=o.id AND i.id=? LEFT JOIN monitored_systems s ON s.organization_id=i.organization_id AND s.id=i.system_id WHERE o.id=?", (rs,row) -> new ResourceContext(rs.getString("display_name"), ResourceType.valueOf(rs.getString("resource_type")), rs.getString("resource_name")), incidentId, org).stream().findFirst().orElseGet(() -> platformContext(org)); }
-    private ChannelView channel(UUID org, UUID id) { return jdbc.query("SELECT * FROM alert_channels WHERE organization_id=? AND id=? AND archived_at IS NULL", this::channel, org, id).stream().findFirst().orElseThrow(() -> notFound("alert_channel_not_found", "Canal não encontrado.")); }
-    private RuleView rule(UUID org, UUID id) { return jdbc.query("SELECT * FROM alert_rules WHERE organization_id=? AND id=? AND archived_at IS NULL", this::rule, org, id).stream().findFirst().orElseThrow(() -> notFound("alert_rule_not_found", "Regra não encontrada.")); }
+    private ChannelView channel(UUID org, UUID id) { return jdbc.query("SELECT * FROM alert_channels WHERE organization_id=? AND id=? AND archived_at IS NULL", this::channel, org, id).stream().findFirst().orElseThrow(() -> notFound("alert_channel_not_found", "Channel not found.")); }
+    private RuleView rule(UUID org, UUID id) { return jdbc.query("SELECT * FROM alert_rules WHERE organization_id=? AND id=? AND archived_at IS NULL", this::rule, org, id).stream().findFirst().orElseThrow(() -> notFound("alert_rule_not_found", "Rule not found.")); }
     private ChannelView channel(ResultSet rs, int row) throws SQLException { return new ChannelView(rs.getObject("id",UUID.class), rs.getString("name"), ChannelType.valueOf(rs.getString("type")), rs.getString("destination"), rs.getString("encrypted_secret") != null, rs.getBoolean("callmebot_enabled"), rs.getString("encrypted_callmebot_credentials") != null, rs.getString("callmebot_phone_hint"), rs.getBoolean("enabled"), instant(rs,"created_at"), instant(rs,"updated_at")); }
     private RuleView rule(ResultSet rs, int row) throws SQLException { return new RuleView(rs.getObject("id",UUID.class), rs.getObject("channel_id",UUID.class), rs.getString("name"), SourceType.valueOf(rs.getString("source_type")), rs.getInt("minimum_occurrences"), rs.getInt("cooldown_seconds"), rs.getBoolean("notify_recovery"), rs.getBoolean("enabled"), instant(rs,"mute_until"), instant(rs,"created_at"), instant(rs,"updated_at")); }
     private MaintenanceView maintenanceView(ResultSet rs, int row) throws SQLException { return new MaintenanceView(rs.getObject("id",UUID.class), instant(rs,"starts_at"), instant(rs,"ends_at"), rs.getString("reason"), instant(rs,"created_at")); }

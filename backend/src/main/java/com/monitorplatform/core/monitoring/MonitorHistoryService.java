@@ -34,11 +34,11 @@ public class MonitorHistoryService {
     public History recent(UUID organizationId, UUID monitorId, int size) {
         if (size < 1 || size > MAX_SIZE) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "monitor_history_size_invalid",
-                    "A quantidade de leituras deve estar entre 1 e 20.");
+                    "The amount of readings should be between 1 and 20.");
         }
         if (monitors.findByIdAndOrganizationId(monitorId, organizationId).isEmpty()) {
             throw new ApiException(HttpStatus.NOT_FOUND, "monitor_not_found",
-                    "Monitor não encontrado.");
+                    "Monitor not found.");
         }
         ensureAvailable();
 
@@ -59,10 +59,10 @@ public class MonitorHistoryService {
                     "monitorId", monitorId.toString()), properties.getRequestTimeout());
             return new History(Instant.now(), parse(body));
         } catch (ClickHouseClient.ClickHouseUnavailableException exception) {
-            throw unavailable("Histórico do monitor temporariamente indisponível.");
+            throw unavailable("Monitor history temporarily unavailable.");
         } catch (RuntimeException exception) {
             if (exception instanceof ApiException apiException) throw apiException;
-            throw unavailable("Resposta do histórico temporariamente inválida.");
+            throw unavailable("Invalid history response.");
         }
     }
 
@@ -83,7 +83,7 @@ public class MonitorHistoryService {
 
     private void ensureAvailable() {
         if (!properties.isEnabled()) {
-            throw unavailable("Histórico do monitor temporariamente indisponível.");
+            throw unavailable("Monitor history temporarily unavailable.");
         }
     }
 

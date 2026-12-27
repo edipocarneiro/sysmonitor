@@ -77,7 +77,7 @@ public class AlertDeliverySender {
         if (token == null || token.isBlank()) throw new IllegalStateException("Telegram token is not configured");
         if (delivery.loginFailureIncident() && "TRIGGER".equals(delivery.kind())) {
             telegram.sendWithBoldHeading(token, delivery.destination(),
-                    "🚨 ALERTA DE SEGURANÇA 🚨\n" + telegramText(delivery, ""));
+                    "🚨 SECURITY ALERT 🚨\n" + telegramText(delivery, ""));
             return;
         }
         telegram.send(token, delivery.destination(), telegramText(delivery));
@@ -118,30 +118,30 @@ public class AlertDeliverySender {
     }
 
     private boolean manualClosure(Message delivery) {
-        return "RECOVERY".equals(delivery.kind()) && delivery.title().startsWith("Resolvido: ");
+        return "RECOVERY".equals(delivery.kind()) && (delivery.title().startsWith("Resolved: ") || delivery.title().startsWith("Resolvido: "));
     }
 
     private String operationalText(Message delivery) {
         String heading = switch (delivery.kind()) {
-            case "RECOVERY" -> manualClosure(delivery) ? "MONITOR | ENCERRAMENTO MANUAL" : "MONITOR | RECUPERAÇÃO";
-            case "TEST" -> "MONITOR | TESTE";
-            default -> "MONITOR | ALERTA";
+            case "RECOVERY" -> manualClosure(delivery) ? "MONITOR • MANUAL CLOSURE" : "MONITOR • RECOVERY";
+            case "TEST" -> "MONITOR • TEST";
+            default -> "MONITOR • ALERT";
         };
         StringBuilder text = new StringBuilder(heading)
-                .append("\nPlataforma: ").append(delivery.platformIdentifier());
+                .append("\nPlatform: ").append(delivery.platformIdentifier());
         if (delivery.resourceType() != AlertService.ResourceType.PLATFORM) {
             String label = delivery.resourceType() == AlertService.ResourceType.SERVER
-                    ? "Servidor" : "Aplicação";
+                    ? "Server" : "Application";
             text.append('\n').append(label).append(": ").append(delivery.resourceName());
         }
         String messageLabel = switch (delivery.kind()) {
-            case "RECOVERY" -> manualClosure(delivery) ? "Encerramento manual" : "Recuperação";
-            case "TEST" -> "Mensagem";
-            default -> "Erro";
+            case "RECOVERY" -> manualClosure(delivery) ? "Manual closure" : "Recovery";
+            case "TEST" -> "Message";
+            default -> "Error";
         };
         text.append('\n').append(messageLabel).append(": ").append(delivery.title());
         if (delivery.body() != null && !delivery.body().isBlank()) {
-            text.append("\nDetalhes: ").append(delivery.body());
+            text.append("\nDetails: ").append(delivery.body());
         }
         return text.toString();
     }

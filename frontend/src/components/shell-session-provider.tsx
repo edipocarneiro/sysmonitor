@@ -32,7 +32,7 @@ export function ShellSessionProvider({ children }: { children: React.ReactNode }
   const [status, setStatus] = useState<ShellSession["status"]>("loading");
   const [recent,setRecent] = useState<Recent[]>([]);
   const remember = useCallback((name:string,href:string) => {
-    setRecent(previous => [{name,href,kind:"Recente"},...previous.filter(item=>item.href!==href)].slice(0,12));
+    setRecent(previous => [{name,href,kind:"Recent"},...previous.filter(item=>item.href!==href)].slice(0,12));
   },[]);
   const loadedRef = useRef(false);
   const requestRef = useRef<Promise<void> | null>(null);
@@ -82,6 +82,6 @@ export function ShellSessionProvider({ children }: { children: React.ReactNode }
 
 export function useShellSession() {
   const session = useContext(ShellSessionContext);
-  if (!session) throw new Error("ShellSessionProvider não configurado");
+  if (!session) throw new Error("ShellSessionProvider not configured");
   return session;
 }

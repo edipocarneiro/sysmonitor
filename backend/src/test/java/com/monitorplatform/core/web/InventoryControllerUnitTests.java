@@ -19,7 +19,7 @@ class InventoryControllerUnitTests {
         MonitoredSystem system = new MonitoredSystem(organizationId, "Orders", "orders",
                 "Orders API", SystemCriticality.HIGH, SystemKind.API, "Commerce", null,
                 "http://127.0.0.1:8383", "Java 21", Set.of());
-        Environment production = new Environment(organizationId, system.getId(), "Produção",
+        Environment production = new Environment(organizationId, system.getId(), "Production",
                 EnvironmentType.PRODUCTION, "https://orders.example", null, null, null, null);
 
         InventoryController.SystemView view = InventoryController.SystemView.from(

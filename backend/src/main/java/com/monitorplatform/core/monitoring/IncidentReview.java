@@ -45,7 +45,7 @@ public record IncidentReview(Instant from, Instant to, long total, long active, 
 
     private static ApiException invalid() {
         return new ApiException(HttpStatus.BAD_REQUEST, "invalid_incident_review",
-                "Confira o período, o filtro e a página de incidentes.");
+                "Check out the period, filter and incident page.");
     }
 
     private static final String FILTER = """

@@ -1,11 +1,11 @@
 export const alertSourceLabels = {
-  HTTP_MONITOR: "Monitor HTTP",
-  TCP_MONITOR: "Monitor TCP",
+  HTTP_MONITOR: "HTTP Monitor",
+  TCP_MONITOR: "TCP Monitor",
   HEARTBEAT: "Heartbeat",
-  POWER: "Energia",
-  ISSUE: "Volume de erros",
-  LOGIN_FAILURE: "Falhas de login",
-  GATEWAY_HEALTH: "Saúde do Gateway",
+  POWER: "Energy",
+  ISSUE: "Error volume",
+  LOGIN_FAILURE: "Login failures",
+  GATEWAY_HEALTH: "Gateway Health",
 } as const;
 
 type AlertSourceType = keyof typeof alertSourceLabels;

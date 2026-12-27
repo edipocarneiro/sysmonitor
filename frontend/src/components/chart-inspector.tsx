@@ -4,7 +4,7 @@ import { PointerEvent, ReactNode, useId, useMemo, useState } from "react";
 
 export type ChartRow = { timestamp: string; values: string[]; samples: number };
 type Plot = { position: number; selectPoint: (event: PointerEvent<SVGSVGElement>) => void };
-const time = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
+const time = new Intl.DateTimeFormat("en-US", { dateStyle: "short", timeStyle: "short" });
 
 export function ChartInspector({ from, to, seconds, rows, columns, sampleLabel, children }: {
   from: string; to: string; seconds: number; rows: ChartRow[]; columns: string[]; sampleLabel?: string;
@@ -32,14 +32,14 @@ export function ChartInspector({ from, to, seconds, rows, columns, sampleLabel, 
   const timestamp = time.format(bucket.at);
   return <div className="chart-inspector">
     {children({ position, selectPoint })}
-    <div className="chart-cursor"><label htmlFor={id}>Intervalo de {interval}</label><span>{timestamp}</span>
+    <div className="chart-cursor"><label htmlFor={id}>Interval of {interval}</label><span>{timestamp}</span>
       <input id={id} type="range" min={0} max={buckets.length - 1} value={index} onChange={event => setSelection(Number(event.target.value))} aria-valuetext={timestamp}/>
       <dl aria-live="polite">{columns.map((label,i) => <div key={label}><dt>{label}</dt><dd>{bucket.row?.values[i] ?? "—"}</dd></div>)}
         {sampleLabel && <div><dt>{sampleLabel}</dt><dd>{bucket.row?.samples ?? 0}</dd></div>}</dl>
     </div>
-    <details onToggle={event => setTable(event.currentTarget.open)}><summary>Ver tabela por horário</summary>
-      {table && <div className="chart-table" role="region" aria-labelledby={`${id}-table-caption`} tabIndex={0}><table><caption id={`${id}-table-caption`} className="visually-hidden">Leituras por intervalo de {interval}</caption>
-        <thead><tr>{["Início do intervalo", ...columns, ...(sampleLabel ? [sampleLabel] : [])].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+    <details onToggle={event => setTable(event.currentTarget.open)}><summary>View data table</summary>
+      {table && <div className="chart-table" role="region" aria-labelledby={`${id}-table-caption`} tabIndex={0}><table><caption id={`${id}-table-caption`} className="visually-hidden">Readings by interval of {interval}</caption>
+        <thead><tr>{["Start of interval", ...columns, ...(sampleLabel ? [sampleLabel] : [])].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
         <tbody>{buckets.map(({ at, row }) => <tr key={at}><th scope="row">{time.format(at)}</th>{columns.map((label,i) => <td key={label}>{row?.values[i] ?? "—"}</td>)}{sampleLabel && <td>{row?.samples ?? 0}</td>}</tr>)}</tbody>
       </table></div>}
     </details>

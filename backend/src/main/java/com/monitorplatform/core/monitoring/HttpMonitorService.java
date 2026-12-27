@@ -26,7 +26,7 @@ public class HttpMonitorService {
                     : monitors.findAllByOrganizationIdAndState(organizationId, state, pageable);
         }
         systems.findByIdAndOrganizationId(systemId, organizationId).orElseThrow(() ->
-                new ApiException(HttpStatus.NOT_FOUND, "system_not_found", "Sistema não encontrado."));
+                new ApiException(HttpStatus.NOT_FOUND, "system_not_found", "System not found."));
         return state == null
                 ? monitors.findAllByOrganizationIdAndSystemId(organizationId, systemId, pageable)
                 : monitors.findAllByOrganizationIdAndSystemIdAndState(
@@ -44,7 +44,7 @@ public class HttpMonitorService {
         HttpMonitor monitor = require(organizationId, id);
         if (!monitor.getSystemId().equals(input.systemId()) || !monitor.getEnvironmentId().equals(input.environmentId()))
             throw new ApiException(HttpStatus.CONFLICT, "monitor_scope_immutable",
-                    "Sistema e ambiente do monitor não podem ser alterados.");
+                    "Monitor system and environment cannot be altered.");
         validate(input); monitor.update(input.name(), input.url(), input.method(), input.intervalSeconds(),
                 input.timeoutMs(), input.expectedStatus(), input.enabled()); return monitors.save(monitor);
     }
@@ -54,20 +54,20 @@ public class HttpMonitorService {
     }
     public HttpMonitor require(UUID organizationId, UUID id) {
         return monitors.findByIdAndOrganizationId(id, organizationId).orElseThrow(() ->
-                new ApiException(HttpStatus.NOT_FOUND, "monitor_not_found", "Monitor não encontrado."));
+                new ApiException(HttpStatus.NOT_FOUND, "monitor_not_found", "Monitor not found."));
     }
     private void validate(Input input) {
         networkPolicy.validate(input.url());
         if (input.timeoutMs() >= input.intervalSeconds() * 1000) throw new ApiException(HttpStatus.BAD_REQUEST,
-                "invalid_monitor_timeout", "O timeout deve ser menor que o intervalo.");
+                "invalid_monitor_timeout", "The timeout must be shorter than the interval.");
     }
     private void validateOwnership(UUID org, UUID systemId, UUID environmentId) {
         MonitoredSystem system = systems.findByIdAndOrganizationId(systemId, org).orElseThrow(() ->
-                new ApiException(HttpStatus.NOT_FOUND, "system_not_found", "Sistema não encontrado."));
+                new ApiException(HttpStatus.NOT_FOUND, "system_not_found", "System not found."));
         Environment environment = environments.findByIdAndOrganizationIdAndSystemId(environmentId, org, systemId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "environment_not_found", "Ambiente não encontrado."));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "environment_not_found", "Environment not found."));
         if (system.getStatus() == SystemStatus.ARCHIVED || !environment.isEnabled()) throw new ApiException(
-                HttpStatus.CONFLICT, "monitor_scope_inactive", "Use um sistema e ambiente ativos.");
+                HttpStatus.CONFLICT, "monitor_scope_inactive", "Use an active system and environment.");
     }
     public record Input(UUID systemId, UUID environmentId, String name, String url,
             MonitorHttpMethod method, int intervalSeconds, int timeoutMs, int expectedStatus, boolean enabled) {}

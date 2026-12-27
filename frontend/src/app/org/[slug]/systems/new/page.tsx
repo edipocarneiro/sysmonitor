@@ -18,7 +18,7 @@ type Draft = {
 const initialDraft: Draft = {
   name: "", slug: "", description: "", criticality: "MEDIUM", kind: "SERVICE",
   ownerTeam: "", repositoryUrl: "", serviceUrl: "", runtime: "", tags: "",
-  environmentName: "Produção", baseUrl: "", region: "", timezone: "America/Sao_Paulo",
+  environmentName: "Production", baseUrl: "", region: "", timezone: "America/Sao_Paulo",
   expectedAvailability: "99.90", environmentNotes: "",
 };
 
@@ -40,9 +40,9 @@ export default function NewSystemPage() {
   }
   function nextStep() {
     setError(""); setInvalidField(null);
-    if (!draft.name.trim()) { reportFieldError("name", "Informe o nome do sistema."); return; }
-    if (!draft.slug.trim()) { reportFieldError("slug", "Informe o identificador do sistema."); return; }
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.slug)) { reportFieldError("slug", "O identificador deve usar letras minúsculas, números e hífens."); return; }
+    if (!draft.name.trim()) { reportFieldError("name", "Enter the system name."); return; }
+    if (!draft.slug.trim()) { reportFieldError("slug", "Enter the system identifier."); return; }
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.slug)) { reportFieldError("slug", "The identifier should use lowercase letters, numbers and hyphens."); return; }
     setStep(current => Math.min(3, current + 1));
   }
   function reportFieldError(field: "name" | "slug", value: string) {
@@ -61,7 +61,7 @@ export default function NewSystemPage() {
           runtime: draft.runtime || undefined,
           tags: draft.tags.split(",").map(tag => tag.trim()).filter(Boolean),
           productionEnvironment: {
-            name: draft.environmentName || "Produção", baseUrl: draft.baseUrl || undefined,
+            name: draft.environmentName || "Production", baseUrl: draft.baseUrl || undefined,
             region: draft.region || undefined, timezone: draft.timezone || undefined,
             expectedAvailability: draft.expectedAvailability ? Number(draft.expectedAvailability) : undefined,
             notes: draft.environmentNotes || undefined,
@@ -70,62 +70,62 @@ export default function NewSystemPage() {
       });
       router.push(`/org/${slug}/systems/${created.id}?created=1`);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Não foi possível criar o sistema.");
+      setError(reason instanceof Error ? reason.message : "Could not create system.");
       setSaving(false);
     }
   }
 
   return <AppShell tenantSlug={slug}>
-    <Link className="back-link" href={`/org/${slug}/systems`}><ArrowLeft size={16} /> Voltar para sistemas</Link>
-    <header className="page-header compact-page-header"><div><h1>Novo sistema</h1></div></header>
-    <WizardSteps current={step} labels={["Essencial", "Operação", "Revisão"]} />
+    <Link className="back-link" href={`/org/${slug}/systems`}><ArrowLeft size={16} /> Back to systems</Link>
+    <header className="page-header compact-page-header"><div><h1>New system</h1></div></header>
+    <WizardSteps current={step} labels={["Essential", "Operation", "Review"]} />
     {error && <p className="form-error" role="alert">{error}</p>}
     <form className="guided-form" onSubmit={createSystem}>
       {step === 1 && <>
-        <section className="form-section"><div className="form-section-heading"><Boxes /><div><h2>Identidade do sistema</h2></div></div>
+        <section className="form-section"><div className="form-section-heading"><Boxes /><div><h2>System identity</h2></div></div>
           <div className="form-grid two-columns">
-            <Field label="Nome" required error={invalidField === "name" ? error : undefined} errorId="system-name-error"><input id="system-name" aria-invalid={invalidField === "name"} aria-describedby={invalidField === "name" ? "system-name-error" : undefined} value={draft.name} onChange={event => updateName(event.target.value)} maxLength={160} placeholder="API de Pedidos" autoFocus /></Field>
-            <Field label="Identificador" help="Usado nas URLs e integrações. É gerado pelo nome e não poderá mudar depois." required error={invalidField === "slug" ? error : undefined} errorId="system-slug-error"><input id="system-slug" aria-invalid={invalidField === "slug"} aria-describedby={invalidField === "slug" ? "system-slug-error" : undefined} value={draft.slug} onChange={event => { setSlugEdited(true); update("slug", event.target.value.toLowerCase()); }} maxLength={80} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="api-de-pedidos" /></Field>
-            <Field label="Tipo"><select value={draft.kind} onChange={event => update("kind", event.target.value as SystemKind)}>{Object.entries(kindLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></Field>
-            <Field label="Criticidade" help="Representa o impacto operacional caso o sistema pare."><select value={draft.criticality} onChange={event => update("criticality", event.target.value as SystemCriticality)}>{Object.entries(criticalityLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></Field>
-            <Field label="Descrição" wide><textarea value={draft.description} onChange={event => update("description", event.target.value)} maxLength={1000} rows={4} placeholder="Processa pedidos recebidos pelo portal e integra com o ERP." /></Field>
+            <Field label="Name" required error={invalidField === "name" ? error : undefined} errorId="system-name-error"><input id="system-name" aria-invalid={invalidField === "name"} aria-describedby={invalidField === "name" ? "system-name-error" : undefined} value={draft.name} onChange={event => updateName(event.target.value)} maxLength={160} placeholder="Orders API" autoFocus /></Field>
+            <Field label="Identifier" help="Used in URLs and integrations. It is generated by name and cannot change afterwards." required error={invalidField === "slug" ? error : undefined} errorId="system-slug-error"><input id="system-slug" aria-invalid={invalidField === "slug"} aria-describedby={invalidField === "slug" ? "system-slug-error" : undefined} value={draft.slug} onChange={event => { setSlugEdited(true); update("slug", event.target.value.toLowerCase()); }} maxLength={80} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="orders-api" /></Field>
+            <Field label="Type"><select value={draft.kind} onChange={event => update("kind", event.target.value as SystemKind)}>{Object.entries(kindLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></Field>
+            <Field label="Criticality" help="It represents the operational impact if the system stops."><select value={draft.criticality} onChange={event => update("criticality", event.target.value as SystemCriticality)}>{Object.entries(criticalityLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></Field>
+            <Field label="Description" wide><textarea value={draft.description} onChange={event => update("description", event.target.value)} maxLength={1000} rows={4} placeholder="Process requests received by the portal and integrate with the ERP." /></Field>
           </div>
         </section>
       </>}
       {step === 2 && <>
-        <section className="form-section"><div className="form-section-heading"><Boxes /><div><h2>Contexto operacional</h2></div></div>
+        <section className="form-section"><div className="form-section-heading"><Boxes /><div><h2>Operational context</h2></div></div>
           <div className="form-grid two-columns">
-            <Field label="Equipe responsável"><input value={draft.ownerTeam} onChange={event => update("ownerTeam", event.target.value)} maxLength={160} placeholder="Equipe Commerce" /></Field>
+            <Field label="Responsible team"><input value={draft.ownerTeam} onChange={event => update("ownerTeam", event.target.value)} maxLength={160} placeholder="Commerce Team" /></Field>
             <Field label="Runtime"><input value={draft.runtime} onChange={event => update("runtime", event.target.value)} maxLength={160} placeholder="Java 21 / Spring Boot" /></Field>
-            <Field label="Repositório"><input type="url" value={draft.repositoryUrl} onChange={event => update("repositoryUrl", event.target.value)} maxLength={500} placeholder="https://github.com/empresa/api-pedidos" /></Field>
-            <Field label="URL do serviço"><input type="url" value={draft.serviceUrl} onChange={event => update("serviceUrl", event.target.value)} maxLength={500} placeholder="https://pedidos.example.test" /></Field>
-            <Field label="Tags" help="Separe por vírgulas. Use no máximo 20 rótulos curtos." wide><input value={draft.tags} onChange={event => update("tags", event.target.value)} placeholder="pedidos, produção, crítico" /></Field>
+            <Field label="Repository"><input type="url" value={draft.repositoryUrl} onChange={event => update("repositoryUrl", event.target.value)} maxLength={500} placeholder="https://github.com/example/orders-api" /></Field>
+            <Field label="Service URL"><input type="url" value={draft.serviceUrl} onChange={event => update("serviceUrl", event.target.value)} maxLength={500} placeholder="https://orders.example.test" /></Field>
+            <Field label="Tags" help="Separate by commas. Use up to 20 short labels." wide><input value={draft.tags} onChange={event => update("tags", event.target.value)} placeholder="orders, production, critical" /></Field>
           </div>
         </section>
-        <section className="form-section"><div className="form-section-heading"><Boxes /><div><h2>Ambiente inicial</h2><p>O ambiente de Produção será criado junto com o sistema e poderá ser editado depois.</p></div></div>
+        <section className="form-section"><div className="form-section-heading"><Boxes /><div><h2>Initial environment</h2><p>The Production environment will be created along with the system and can be edited later.</p></div></div>
           <div className="form-grid two-columns">
-            <Field label="Nome do ambiente"><input value={draft.environmentName} onChange={event => update("environmentName", event.target.value)} maxLength={120} /></Field>
-            <Field label="URL base"><input type="url" value={draft.baseUrl} onChange={event => update("baseUrl", event.target.value)} maxLength={500} placeholder="https://api.example.test" /></Field>
-            <Field label="Região"><input value={draft.region} onChange={event => update("region", event.target.value)} maxLength={120} placeholder="sa-east-1" /></Field>
-            <Field label="Fuso horário" help="Identificador IANA usado na operação e nos relatórios."><input value={draft.timezone} onChange={event => update("timezone", event.target.value)} maxLength={80} placeholder="America/Sao_Paulo" /></Field>
-            <Field label="Meta de disponibilidade (%)"><input type="number" min="0" max="100" step="0.01" value={draft.expectedAvailability} onChange={event => update("expectedAvailability", event.target.value)} /></Field>
-            <Field label="Observações"><textarea value={draft.environmentNotes} onChange={event => update("environmentNotes", event.target.value)} maxLength={1000} rows={3} /></Field>
+            <Field label="Environment name"><input value={draft.environmentName} onChange={event => update("environmentName", event.target.value)} maxLength={120} /></Field>
+            <Field label="Base URL"><input type="url" value={draft.baseUrl} onChange={event => update("baseUrl", event.target.value)} maxLength={500} placeholder="https://api.example.test" /></Field>
+            <Field label="Region"><input value={draft.region} onChange={event => update("region", event.target.value)} maxLength={120} placeholder="sa-east-1" /></Field>
+            <Field label="Time zone" help="IANA identifier used in the operation and reports."><input value={draft.timezone} onChange={event => update("timezone", event.target.value)} maxLength={80} placeholder="America/Sao_Paulo" /></Field>
+            <Field label="Availability target (%)"><input type="number" min="0" max="100" step="0.01" value={draft.expectedAvailability} onChange={event => update("expectedAvailability", event.target.value)} /></Field>
+            <Field label="Remarks"><textarea value={draft.environmentNotes} onChange={event => update("environmentNotes", event.target.value)} maxLength={1000} rows={3} /></Field>
           </div>
         </section>
       </>}
-      {step === 3 && <section className="form-section review-section"><div className="form-section-heading"><Check /><div><h2>Revise antes de criar</h2><p>Confira o identificador. Ele é definitivo.</p></div></div>
-        <dl className="review-list"><Review label="Sistema" value={draft.name} /><Review label="Identificador" value={`/${draft.slug}`} /><Review label="Tipo" value={kindLabels[draft.kind]} /><Review label="Criticidade" value={criticalityLabels[draft.criticality]} /><Review label="Responsável" value={draft.ownerTeam || "Não informado"} /><Review label="Ambiente inicial" value={draft.environmentName || "Produção"} /><Review label="URL base" value={draft.baseUrl || "Não informada"} /></dl>
+      {step === 3 && <section className="form-section review-section"><div className="form-section-heading"><Check /><div><h2>Review before creating</h2><p>Check the identifier. It cannot be changed later.</p></div></div>
+        <dl className="review-list"><Review label="System" value={draft.name} /><Review label="Identifier" value={`/${draft.slug}`} /><Review label="Type" value={kindLabels[draft.kind]} /><Review label="Criticality" value={criticalityLabels[draft.criticality]} /><Review label="Owner" value={draft.ownerTeam || "Not specified"} /><Review label="Initial environment" value={draft.environmentName || "Production"} /><Review label="Base URL" value={draft.baseUrl || "Not provided"} /></dl>
       </section>}
       <div className="wizard-actions">
-        {step > 1 ? <button className="secondary-button" type="button" onClick={() => setStep(current => current - 1)}>Voltar</button> : <Link className="secondary-button" href={`/org/${slug}/systems`}>Cancelar</Link>}
-        {step < 3 ? <button className="primary-button" type="button" onClick={nextStep}>Continuar <ArrowRight size={16} /></button> : <button className="primary-button" disabled={saving}>{saving ? "Criando…" : "Criar sistema"}</button>}
+        {step > 1 ? <button className="secondary-button" type="button" onClick={() => setStep(current => current - 1)}>Back</button> : <Link className="secondary-button" href={`/org/${slug}/systems`}>Cancel</Link>}
+        {step < 3 ? <button className="primary-button" type="button" onClick={nextStep}>Continue <ArrowRight size={16} /></button> : <button className="primary-button" disabled={saving}>{saving ? "Creating…" : "Create System"}</button>}
       </div>
     </form>
   </AppShell>;
 }
 
 function WizardSteps({ current, labels }: { current: number; labels: string[] }) {
-  return <ol className="wizard-steps" aria-label="Etapas do cadastro">{labels.map((label, index) => <li className={current === index + 1 ? "active" : current > index + 1 ? "complete" : ""} aria-current={current === index + 1 ? "step" : undefined} key={label}><span>{current > index + 1 ? <Check /> : index + 1}</span>{label}</li>)}</ol>;
+  return <ol className="wizard-steps" aria-label="Setup steps">{labels.map((label, index) => <li className={current === index + 1 ? "active" : current > index + 1 ? "complete" : ""} aria-current={current === index + 1 ? "step" : undefined} key={label}><span>{current > index + 1 ? <Check /> : index + 1}</span>{label}</li>)}</ol>;
 }
 function Field({ label, help, required, wide, error, errorId, children }: { label: string; help?: string; required?: boolean; wide?: boolean; error?: string; errorId?: string; children: React.ReactNode }) {
   return <label className={wide ? "wide-field" : ""}><span>{label}{required && <b aria-hidden="true"> *</b>}</span>{children}{error ? <small className="field-error" id={errorId}>{error}</small> : help && <small>{help}</small>}</label>;

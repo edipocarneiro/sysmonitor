@@ -50,7 +50,7 @@ public class TelegramBotClient {
             String type = text(chat, "type", "unknown");
             String title = text(chat, "title", null);
             if (title == null) title = text(chat, "username", null);
-            if (title == null) title = text(chat, "first_name", "Conversa " + id);
+            if (title == null) title = text(chat, "first_name", "Chat " + id);
             chats.putIfAbsent(id, new Chat(id, title, type));
         }
         String username = text(bot, "username", "");

@@ -52,7 +52,7 @@ const data: Investigation = {
   moreDeployments: false,
   moreIncidents: false,
   sources: [
-    { kind: "TCP", id: "t", environmentId: "east", systemId: "api", name: "Porta", enabled: true },
+    { kind: "TCP", id: "t", environmentId: "east", systemId: "api", name: "Port", enabled: true },
     { kind: "EVENT", id: "east", environmentId: "east", systemId: "api", name: "Leste", enabled: true },
   ],
   deployments: ["east", "west"].map((id) => ({
@@ -60,7 +60,7 @@ const data: Investigation = {
     environment: id,
     systemId: "api",
     system: "API",
-    server: "Servidor",
+    server: "Server",
     serverId: id + "-01",
   })),
   incidents: [

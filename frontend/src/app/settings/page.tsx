@@ -59,7 +59,7 @@ export default function SettingsPage() {
       }
       setAccessState("ready");
     }).catch(reason => {
-      setLoadError(reason instanceof Error ? reason.message : "Não foi possível carregar sua conta.");
+      setLoadError(reason instanceof Error ? reason.message : "Unable to load your account.");
       setAccessState("error");
     });
   }, [router]);
@@ -68,16 +68,16 @@ export default function SettingsPage() {
   const canAdminister = platformAdmin || organizations.some(value => value.role === "ADMIN");
   const navigation = useMemo(() => {
     const items: { id: SettingsView; label: string; description: string; icon: typeof Settings }[] = [
-      { id: "account", label: "Minha conta", description: "Identidade e senha", icon: Settings },
-      { id: "sessions", label: "Sessões", description: "Dispositivos conectados", icon: Laptop },
+      { id: "account", label: "My account", description: "Identity and password", icon: Settings },
+      { id: "sessions", label: "Sessions", description: "Connected devices", icon: Laptop },
     ];
     if (canAdminister) {
       items.push(
-        { id: "access", label: "Pessoas e acessos", description: "Convites e vínculos", icon: UserPlus },
-        { id: "organizations", label: "Organizações", description: "Nomes e situação", icon: Building2 },
+        { id: "access", label: "People and access", description: "Invitations and memberships", icon: UserPlus },
+        { id: "organizations", label: "Organizations", description: "Names and status", icon: Building2 },
       );
     }
-    if (platformAdmin) items.push({ id: "users", label: "Usuários", description: "Diretório global", icon: Users });
+    if (platformAdmin) items.push({ id: "users", label: "Users", description: "Global directory", icon: Users });
     return items;
   }, [canAdminister, platformAdmin]);
 
@@ -88,28 +88,28 @@ export default function SettingsPage() {
       await apiFetch<void>(`/api/v1/me/sessions/${reference}`, { method: "DELETE" });
       setSessions(current => current.filter(value => value.reference !== reference));
     } catch (reason) {
-      setSessionError(reason instanceof Error ? reason.message : "Não foi possível revogar a sessão.");
+      setSessionError(reason instanceof Error ? reason.message : "Could not revoke the session.");
     } finally {
       setRevoking("");
     }
   }
 
   if (accessState === "loading" || accessState === "redirecting") {
-    return <AppShell><div className="loading-state" aria-live="polite"><span />{accessState === "loading" ? "Validando acesso administrativo…" : "Abrindo sua organização…"}</div></AppShell>;
+    return <AppShell><div className="loading-state" aria-live="polite"><span />{accessState === "loading" ? "Validating administrative access…" : "Opening your organization…"}</div></AppShell>;
   }
 
   return <AppShell platformAdmin={platformAdmin}>
     <header className="page-header settings-page-header">
-      <div><h1>Conta e sessões</h1></div>
+      <div><h1>Account & sessions</h1></div>
     </header>
     <div className="settings-layout">
-      <aside className="settings-rail" aria-label="Seções da conta">
+      <aside className="settings-rail" aria-label="Account sections">
         <div className="account-summary">
-          <span className="account-avatar">{initials(me?.name ?? "Usuário")}</span>
-          <span><strong>{me?.name ?? "Carregando conta…"}</strong><small>{me?.email ?? ""}</small></span>
-          {platformAdmin && <span className="role-label">Administrador global</span>}
+          <span className="account-avatar">{initials(me?.name ?? "User")}</span>
+          <span><strong>{me?.name ?? "Loading account…"}</strong><small>{me?.email ?? ""}</small></span>
+          {platformAdmin && <span className="role-label">Global administrator</span>}
         </div>
-        <nav className="settings-navigation" aria-label="Áreas de conta e administração">
+        <nav className="settings-navigation" aria-label="Account and administration areas">
           {navigation.map(item => {
             const Icon = item.icon;
             return <button type="button" className={activeView === item.id ? "active" : ""} aria-current={activeView === item.id ? "page" : undefined} onClick={() => { window.location.hash = item.id; setActiveView(item.id); }} key={item.id}>
@@ -119,22 +119,22 @@ export default function SettingsPage() {
         </nav>
       </aside>
 
-      <section className="settings-workspace" aria-label="Configuração selecionada">
+      <section className="settings-workspace" aria-label="Selected Settings">
         {loadError && <p className="form-error" role="alert">{loadError}</p>}
         {activeView === "account" && <section className="settings-workspace-panel" aria-labelledby="account-title">
-          <div className="settings-panel-heading"><KeyRound /><div><h2 id="account-title">Minha conta</h2></div></div>
-          <dl className="account-facts"><div><dt>Nome</dt><dd>{me?.name ?? "—"}</dd></div><div><dt>E-mail</dt><dd>{me?.email ?? "—"}</dd></div></dl>
-          <h3>Alterar senha</h3><PasswordChangeForm/>
+          <div className="settings-panel-heading"><KeyRound /><div><h2 id="account-title">My account</h2></div></div>
+          <dl className="account-facts"><div><dt>Name</dt><dd>{me?.name ?? "—"}</dd></div><div><dt>E-mail</dt><dd>{me?.email ?? "—"}</dd></div></dl>
+          <h3>Change password</h3><PasswordChangeForm/>
         </section>}
 
         {activeView === "sessions" && <section className="settings-workspace-panel" aria-labelledby="sessions-title">
-          <div className="settings-panel-heading"><Laptop /><div><h2 id="sessions-title">Sessões ativas</h2><p>Limite de cinco sessões por conta.</p></div></div>
+          <div className="settings-panel-heading"><Laptop /><div><h2 id="sessions-title">Active Sessions</h2><p>Up to five sessions per account.</p></div></div>
           {sessionError && <p className="form-error" role="alert">{sessionError}</p>}
           <div className="session-list">{sessions.map(session => <div className="session-row" key={session.reference}>
-            <span><strong>{session.current ? "Este dispositivo" : "Outro dispositivo"}</strong><small>Último acesso em {new Date(session.lastAccessedAt).toLocaleString("pt-BR")}</small></span>
-            <span className={session.current ? "status-label active" : "status-label neutral"}>{session.current ? "Atual" : "Ativa"}</span>
-            <button type="button" onClick={() => revoke(session.reference)} disabled={revoking === session.reference} aria-label={session.current ? "Encerrar sessão deste dispositivo" : "Revogar sessão do dispositivo"}><Trash2 /></button>
-          </div>)}{!sessions.length && me && !sessionError && !loadError && <p className="list-placeholder">Nenhuma sessão ativa foi encontrada.</p>}</div>
+            <span><strong>{session.current ? "This device" : "Other device"}</strong><small>Last sign-in at {new Date(session.lastAccessedAt).toLocaleString("en-US")}</small></span>
+            <span className={session.current ? "status-label active" : "status-label neutral"}>{session.current ? "Current" : "Active"}</span>
+            <button type="button" onClick={() => revoke(session.reference)} disabled={revoking === session.reference} aria-label={session.current ? "Sign out on this device" : "Revoke session"}><Trash2 /></button>
+          </div>)}{!sessions.length && me && !sessionError && !loadError && <p className="list-placeholder">No active sessions were found.</p>}</div>
         </section>}
 
         {canAdminister && (activeView === "access" || activeView === "organizations" || activeView === "users") && <AccessAdministration key={activeView} platformAdmin={platformAdmin} organizations={organizations} view={activeView as AdministrationSettingsView} />}

@@ -32,7 +32,7 @@ export function RemoteInventorySelect<T extends InventoryOption>({ slug, resourc
     let active = true;
     apiFetch<Page<T>>(`/api/v1/orgs/${slug}/${resource}?size=20&page=${page}&q=${encodeURIComponent(query)}`)
       .then(result => { if (active) { const available = resource === "servers" ? result.content.filter(item => (item as T & { status?: string }).status === "ACTIVE") : result.content; setOptions(available); setTotalPages(result.totalPages); setError(""); } })
-      .catch(() => { if (active) { setOptions([]); setError("Não foi possível consultar o inventário."); } })
+      .catch(() => { if (active) { setOptions([]); setError("Could not load inventory."); } })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [page, query, resource, slug]);
@@ -59,12 +59,12 @@ export function RemoteInventorySelect<T extends InventoryOption>({ slug, resourc
 
   return <div className="remote-inventory-select">
     <span className="remote-inventory-label">{label}</span>
-    {(totalPages > 1 || query || queryDraft || error) && <div className="remote-inventory-search"><label htmlFor={`${id}-search`}><span className="visually-hidden">Buscar {label.toLocaleLowerCase("pt-BR")}</span><Search/><input id={`${id}-search`} type="search" value={queryDraft} maxLength={160} placeholder={`Buscar ${label.toLocaleLowerCase("pt-BR")}`} onChange={event => setQueryDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); search(); } }} /></label><button type="button" onClick={search}>Buscar</button></div>}
-    <label htmlFor={`${id}-select`} className="visually-hidden">Selecionar {label.toLocaleLowerCase("pt-BR")}</label>
+    {(totalPages > 1 || query || queryDraft || error) && <div className="remote-inventory-search"><label htmlFor={`${id}-search`}><span className="visually-hidden">Search {label.toLocaleLowerCase("en-US")}</span><Search/><input id={`${id}-search`} type="search" value={queryDraft} maxLength={160} placeholder={`Search ${label.toLocaleLowerCase("en-US")}`} onChange={event => setQueryDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); search(); } }} /></label><button type="button" onClick={search}>Search</button></div>}
+    <label htmlFor={`${id}-select`} className="visually-hidden">Select {label.toLocaleLowerCase("en-US")}</label>
     <select id={`${id}-select`} name={name} value={value} required={required} disabled={loading && visibleOptions.length === 0} onChange={event => choose(event.target.value)}>
-      <option value="">{loading ? "Carregando…" : allLabel ?? "Selecione"}</option>
+      <option value="">{loading ? "Loading…" : allLabel ?? "Select"}</option>
       {visibleOptions.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
     </select>
-    {(error || query || totalPages > 1) && <div className="remote-inventory-meta"><span>{error || (query ? `Resultados para “${query}”` : "")}</span>{totalPages > 1 && <nav aria-label={`Paginação de ${label.toLocaleLowerCase("pt-BR")}`}><button type="button" disabled={page === 0} onClick={() => { setLoading(true); setPage(current => current - 1); }}>Anterior</button><span>{page + 1}/{totalPages}</span><button type="button" disabled={page + 1 >= totalPages} onClick={() => { setLoading(true); setPage(current => current + 1); }}>Próxima</button></nav>}</div>}
+    {(error || query || totalPages > 1) && <div className="remote-inventory-meta"><span>{error || (query ? `Results for “${query}”` : "")}</span>{totalPages > 1 && <nav aria-label={`Pagination of ${label.toLocaleLowerCase("en-US")}`}><button type="button" disabled={page === 0} onClick={() => { setLoading(true); setPage(current => current - 1); }}>Prev</button><span>{page + 1}/{totalPages}</span><button type="button" disabled={page + 1 >= totalPages} onClick={() => { setLoading(true); setPage(current => current + 1); }}>Next</button></nav>}</div>}
   </div>;
 }

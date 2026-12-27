@@ -38,12 +38,12 @@ class AlertServiceTests {
         Instant start = Instant.parse("2026-12-01T00:00:00Z"), end = start.plusSeconds(3600);
         String clause = "AND n.status=? AND lower(c.name)=lower(?) AND n.created_at>=? AND n.created_at<?";
         when(jdbc.queryForObject(org.mockito.ArgumentMatchers.contains(clause), eq(Long.class),
-                eq(orgId), eq("DEAD_LETTER"), eq("Plantão"), eq(Timestamp.from(start)), eq(Timestamp.from(end)))).thenReturn(51L);
+                eq(orgId), eq("DEAD_LETTER"), eq("Timeline"), eq(Timestamp.from(start)), eq(Timestamp.from(end)))).thenReturn(51L);
         var page = new AlertService(jdbc, mock(AlertSecretCipher.class), mock(TelegramBotClient.class))
-                .notifications(orgId, 1, 50, AlertService.DeliveryStatus.DEAD_LETTER, " Plantão ", start, end);
+                .notifications(orgId, 1, 50, AlertService.DeliveryStatus.DEAD_LETTER, " Timeline ", start, end);
         assertThat(page.totalPages()).isEqualTo(2);
         verify(jdbc).query(org.mockito.ArgumentMatchers.contains("WHERE n.organization_id=?"),
-                any(RowMapper.class), eq(orgId), eq("DEAD_LETTER"), eq("Plantão"), eq(Timestamp.from(start)),
+                any(RowMapper.class), eq(orgId), eq("DEAD_LETTER"), eq("Timeline"), eq(Timestamp.from(start)),
                 eq(Timestamp.from(end)), eq(50), eq(50L));
     }
 
@@ -53,7 +53,7 @@ class AlertServiceTests {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         UUID organizationId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
-        AlertService.ChannelView channel = new AlertService.ChannelView(channelId, "Plantão",
+        AlertService.ChannelView channel = new AlertService.ChannelView(channelId, "Timeline",
                 AlertService.ChannelType.EMAIL, "operator@example.com", false,
                 false, false, null, true,
                 Instant.now(), Instant.now());
@@ -72,7 +72,7 @@ class AlertServiceTests {
 
         assertThat(result.kind()).isEqualTo("TEST");
         assertThat(result.status()).isEqualTo("PENDING");
-        assertThat(result.title()).contains("Plantão");
+        assertThat(result.title()).contains("Timeline");
         verify(jdbc).update(org.mockito.ArgumentMatchers.contains("INSERT INTO alert_notifications"),
                 any(), eq(organizationId), eq(channelId), anyString(), anyString(), anyString(),
                 anyString(), anyString(), anyString(), anyString(), anyString(), any(Timestamp.class),
@@ -100,7 +100,7 @@ class AlertServiceTests {
 
         assertThatThrownBy(() -> service.testChannel(organizationId, channelId))
                 .isInstanceOf(ApiException.class)
-                .hasMessageContaining("Aguarde um minuto");
+                .hasMessageContaining("Wait one minute");
     }
 
     @Test
@@ -109,7 +109,7 @@ class AlertServiceTests {
                 mock(AlertSecretCipher.class), mock(TelegramBotClient.class));
 
         assertThatThrownBy(() -> service.createChannel(UUID.randomUUID(),
-                new AlertService.ChannelInput("Alertas Monitor", AlertService.ChannelType.TELEGRAM,
+                new AlertService.ChannelInput("Monitor Alerts", AlertService.ChannelType.TELEGRAM,
                         "-1000000000000", null, true, false, null, null)))
                 .isInstanceOf(ApiException.class)
                 .hasMessageContaining("BotFather");
@@ -124,7 +124,7 @@ class AlertServiceTests {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         AlertSecretCipher cipher = mock(AlertSecretCipher.class);
         when(cipher.encrypt(token)).thenReturn("encrypted-token");
-        AlertService.ChannelView stored = new AlertService.ChannelView(channelId, "Alertas Monitor",
+        AlertService.ChannelView stored = new AlertService.ChannelView(channelId, "Monitor Alerts",
                 AlertService.ChannelType.TELEGRAM, "-1000000000000", true,
                 false, false, null, true,
                 Instant.now(), Instant.now());
@@ -133,12 +133,12 @@ class AlertServiceTests {
         AlertService service = new AlertService(jdbc, cipher, mock(TelegramBotClient.class));
 
         AlertService.ChannelView result = service.createChannel(organizationId,
-                new AlertService.ChannelInput("Alertas Monitor", AlertService.ChannelType.TELEGRAM,
+                new AlertService.ChannelInput("Monitor Alerts", AlertService.ChannelType.TELEGRAM,
                         "-1000000000000", token, true, false, null, null));
 
         verify(cipher).encrypt(token);
         verify(jdbc).update(org.mockito.ArgumentMatchers.contains("INSERT INTO alert_channels"),
-                any(UUID.class), eq(organizationId), eq("Alertas Monitor"), eq("TELEGRAM"),
+                any(UUID.class), eq(organizationId), eq("Monitor Alerts"), eq("TELEGRAM"),
                 eq("-1000000000000"), eq("encrypted-token"), eq(true), eq(false),
                 eq(null), eq(null));
         assertThat(result.secretConfigured()).isTrue();
@@ -150,7 +150,7 @@ class AlertServiceTests {
         TelegramBotClient telegram = mock(TelegramBotClient.class);
         TelegramBotClient.Discovery discovery = new TelegramBotClient.Discovery(
                 "demoworks_monitor_bot", "DemoWorks Monitor",
-                List.of(new TelegramBotClient.Chat("-1000000000000", "Alertas Monitor", "supergroup")));
+                List.of(new TelegramBotClient.Chat("-1000000000000", "Monitor Alerts", "supergroup")));
         when(telegram.discover("123456:abcdefghijklmnopqrstuvwxyzABCDE")).thenReturn(discovery);
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         AlertService service = new AlertService(jdbc, mock(AlertSecretCipher.class), telegram);
@@ -173,7 +173,7 @@ class AlertServiceTests {
         AlertSecretCipher cipher = mock(AlertSecretCipher.class);
         when(cipher.encrypt(token)).thenReturn("encrypted-token");
         when(cipher.encrypt(phone + "\n" + apiKey)).thenReturn("encrypted-callmebot");
-        AlertService.ChannelView stored = new AlertService.ChannelView(channelId, "Alertas Monitor",
+        AlertService.ChannelView stored = new AlertService.ChannelView(channelId, "Monitor Alerts",
                 AlertService.ChannelType.TELEGRAM, "-1000000000000", true,
                 true, true, "••••0123", true, Instant.now(), Instant.now());
         when(jdbc.query(org.mockito.ArgumentMatchers.contains("SELECT * FROM alert_channels"),
@@ -181,11 +181,11 @@ class AlertServiceTests {
         AlertService service = new AlertService(jdbc, cipher, mock(TelegramBotClient.class));
 
         AlertService.ChannelView result = service.createChannel(organizationId,
-                new AlertService.ChannelInput("Alertas Monitor", AlertService.ChannelType.TELEGRAM,
+                new AlertService.ChannelInput("Monitor Alerts", AlertService.ChannelType.TELEGRAM,
                         "-1000000000000", token, true, true, phone, apiKey));
 
         verify(jdbc).update(org.mockito.ArgumentMatchers.contains("INSERT INTO alert_channels"),
-                any(UUID.class), eq(organizationId), eq("Alertas Monitor"), eq("TELEGRAM"),
+                any(UUID.class), eq(organizationId), eq("Monitor Alerts"), eq("TELEGRAM"),
                 eq("-1000000000000"), eq("encrypted-token"), eq(true), eq(true),
                 eq("encrypted-callmebot"), eq("••••0123"));
         assertThat(result.callMeBotEnabled()).isTrue();
@@ -200,11 +200,11 @@ class AlertServiceTests {
                 mock(AlertSecretCipher.class), mock(TelegramBotClient.class));
 
         assertThatThrownBy(() -> service.createChannel(UUID.randomUUID(),
-                new AlertService.ChannelInput("Plantão", AlertService.ChannelType.EMAIL,
+                new AlertService.ChannelInput("Timeline", AlertService.ChannelType.EMAIL,
                         "operator@example.com", null, true, true,
                         "+12025550123", "api-key-123")))
                 .isInstanceOf(ApiException.class)
-                .hasMessageContaining("somente junto de um canal Telegram");
+                .hasMessageContaining("requires a Telegram channel");
     }
 
     @Test

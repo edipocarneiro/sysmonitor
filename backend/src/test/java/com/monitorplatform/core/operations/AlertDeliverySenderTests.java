@@ -32,13 +32,13 @@ class AlertDeliverySenderTests {
                 mock(PinnedHttpTransport.class), "monitor@localhost");
 
         sender.send(new AlertDeliverySender.Message(AlertService.DeliveryProvider.TELEGRAM,
-                "-100123", "encrypted", "Suspeita de força bruta no login",
-                "Ambiente Producao · 10 falhas de autenticação em 5 minutos.", "TRIGGER", "XYZ",
+                "-100123", "encrypted", "Suspected brute-force sign-in attempt",
+                "Environment Producao · 10 authentication failures in 5 minutes.", "TRIGGER", "XYZ",
                 AlertService.ResourceType.APPLICATION, "webadmin", true));
 
-        verify(telegram).sendWithBoldHeading("test-token", "-100123", "🚨 ALERTA DE SEGURANÇA 🚨\n"
-                + "XYZ · webadmin\nSuspeita de força bruta no login\n"
-                + "Ambiente Producao · 10 falhas de autenticação em 5 minutos.");
+        verify(telegram).sendWithBoldHeading("test-token", "-100123", "🚨 SECURITY ALERT 🚨\n"
+                + "XYZ · webadmin\nSuspected brute-force sign-in attempt\n"
+                + "Environment Producao · 10 authentication failures in 5 minutes.");
     }
     @Test
     void sendsEmailThroughConfiguredMailSender() throws Exception {
@@ -50,7 +50,7 @@ class AlertDeliverySenderTests {
 
         sender.send(new AlertDeliverySender.Message(AlertService.DeliveryProvider.EMAIL,
                 "operator@example.com", null, "System down", "Check production", "TRIGGER",
-                "DemoWorks", AlertService.ResourceType.APPLICATION, "Catálogo"));
+                "DemoWorks", AlertService.ResourceType.APPLICATION, "Catalog"));
 
         ArgumentCaptor<SimpleMailMessage> message = ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(mail).send(message.capture());
@@ -87,7 +87,7 @@ class AlertDeliverySenderTests {
             sender.send(new AlertDeliverySender.Message(AlertService.DeliveryProvider.WEBHOOK,
                     "https://hooks.example.com/monitor", "encrypted", "System down",
                     "Check production", "TEST", "DemoWorks",
-                    AlertService.ResourceType.APPLICATION, "Catálogo"));
+                    AlertService.ResourceType.APPLICATION, "Catalog"));
 
             assertThat(authorization.get()).isEqualTo("Bearer secret-token");
             assertThat(body.get()).contains("\"kind\":\"TEST\"")
@@ -119,7 +119,7 @@ class AlertDeliverySenderTests {
             assertThatThrownBy(() -> sender.send(new AlertDeliverySender.Message(
                     AlertService.DeliveryProvider.WEBHOOK, "https://hooks.example.com/monitor", null,
                     "System down", "Check production", "TEST", "DemoWorks",
-                    AlertService.ResourceType.APPLICATION, "Catálogo")))
+                    AlertService.ResourceType.APPLICATION, "Catalog")))
                     .isInstanceOf(IllegalStateException.class);
         } finally {
             server.stop(0);
@@ -137,15 +137,15 @@ class AlertDeliverySenderTests {
                 "monitor@example.com");
 
         sender.send(new AlertDeliverySender.Message(AlertService.DeliveryProvider.TELEGRAM,
-                "-1000000000000", "encrypted-token", "Monitor HTTP indisponível: API",
-                "O endpoint falhou após três leituras.", "TRIGGER", "DemoWorks",
-                AlertService.ResourceType.APPLICATION, "Catálogo"));
+                "-1000000000000", "encrypted-token", "HTTP monitor down: API",
+                "The endpoint failed three checks.", "TRIGGER", "DemoWorks",
+                AlertService.ResourceType.APPLICATION, "Catalog"));
 
         ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
         verify(telegram).send(org.mockito.ArgumentMatchers.anyString(),
                 org.mockito.ArgumentMatchers.eq("-1000000000000"), text.capture());
-        assertThat(text.getValue()).isEqualTo("🚨 DemoWorks · Catálogo\n"
-                + "Monitor HTTP indisponível: API\nO endpoint falhou após três leituras.");
+        assertThat(text.getValue()).isEqualTo("🚨 DemoWorks · Catalog\n"
+                + "HTTP monitor down: API\nThe endpoint failed three checks.");
     }
 
     @Test
@@ -157,9 +157,9 @@ class AlertDeliverySenderTests {
                 Optional.empty(), new ObjectMapper(), telegram, mock(CallMeBotClient.class),
                 mock(PinnedHttpTransport.class), "monitor@example.test");
         sender.send(new AlertDeliverySender.Message(AlertService.DeliveryProvider.TELEGRAM,
-                "test-chat", "test-reference", "Resolvido: webadmin indisponível",
-                "Incidente resolvido manualmente.", "RECOVERY", "XYZ", AlertService.ResourceType.APPLICATION, "webadmin"));
-        verify(telegram).send("test-token", "test-chat", "📝 XYZ · webadmin\nResolvido: webadmin indisponível\nIncidente resolvido manualmente.");
+                "test-chat", "test-reference", "Resolved: webadmin unavailable",
+                "Incident resolved manually.", "RECOVERY", "XYZ", AlertService.ResourceType.APPLICATION, "webadmin"));
+        verify(telegram).send("test-token", "test-chat", "📝 XYZ · webadmin\nResolved: webadmin unavailable\nIncident resolved manually.");
     }
 
     @Test
@@ -172,11 +172,11 @@ class AlertDeliverySenderTests {
                 mock(PinnedHttpTransport.class), "monitor@example.com");
 
         sender.send(new AlertDeliverySender.Message(AlertService.DeliveryProvider.TELEGRAM,
-                "-1000000000000", "encrypted-token", "[Monitor] Serviço recuperado",
-                "Serviço recuperado", "RECOVERY", "XYZ", AlertService.ResourceType.APPLICATION, "XYZ"));
+                "-1000000000000", "encrypted-token", "[Monitor] Service restored",
+                "Service restored", "RECOVERY", "XYZ", AlertService.ResourceType.APPLICATION, "XYZ"));
 
         verify(telegram).send("123456:abcdefghijklmnopqrstuvwxyzABCDE",
-                "-1000000000000", "✅ XYZ\nServiço recuperado");
+                "-1000000000000", "✅ XYZ\nService restored");
     }
 
     @Test
@@ -190,17 +190,17 @@ class AlertDeliverySenderTests {
                 "monitor@example.com");
 
         sender.send(new AlertDeliverySender.Message(AlertService.DeliveryProvider.CALLMEBOT,
-                "-1000000000000", "encrypted-callmebot", "Heartbeat ausente: Backup",
-                "O job não confirmou a execução.", "TRIGGER", "Northwind",
-                AlertService.ResourceType.APPLICATION, "Backup diário"));
+                "-1000000000000", "encrypted-callmebot", "Missing heartbeat: Backup",
+                "The job did not check in.", "TRIGGER", "Northwind",
+                AlertService.ResourceType.APPLICATION, "Daily backup"));
 
         ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
         verify(callMeBot).send(org.mockito.ArgumentMatchers.eq("+12025550123"),
                 org.mockito.ArgumentMatchers.eq("api-key-123"), text.capture());
-        assertThat(text.getValue()).contains("MONITOR | ALERTA")
-                .contains("Plataforma: Northwind")
-                .contains("Aplicação: Backup diário")
-                .contains("Erro: Heartbeat ausente: Backup")
-                .contains("Detalhes: O job não confirmou a execução.");
+        assertThat(text.getValue()).contains("MONITOR • ALERT")
+                .contains("Platform: Northwind")
+                .contains("Application: Daily backup")
+                .contains("Error: Missing heartbeat: Backup")
+                .contains("Details: The job did not check in.");
     }
 }

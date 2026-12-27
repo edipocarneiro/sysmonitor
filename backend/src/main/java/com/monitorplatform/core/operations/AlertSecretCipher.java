@@ -28,7 +28,7 @@ public class AlertSecretCipher {
     public String encrypt(String plain) {
         if (plain == null || plain.isBlank()) return null;
         if (key == null) throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "alert_encryption_unavailable",
-                "Configure a chave de criptografia antes de salvar credenciais do canal.");
+                "Configure the encryption key before saving channel credentials.");
         try {
             byte[] nonce = new byte[12]; random.nextBytes(nonce);
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");

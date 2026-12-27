@@ -39,7 +39,7 @@ public class ServerMetricController {
         if (authentication == null
                 || !(authentication.getPrincipal() instanceof AuthenticatedUser user)) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "authentication_required",
-                    "Autenticação necessária.");
+                    "Authentication required.");
         }
         return user;
     }

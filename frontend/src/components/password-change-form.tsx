@@ -20,14 +20,14 @@ export function PasswordChangeForm() {
       reset(); clearCsrf();
       router.replace("/login?password=changed");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Não foi possível alterar a senha.");
+      setError(reason instanceof Error ? reason.message : "Could not change password.");
       setBusy(false);
     }
   }
   return <form onSubmit={submit} className="stack-form password-form">
     {error && <p role="alert" className="form-error">{error}</p>}
-    <label>Senha atual<input name="currentPassword" type="password" required autoComplete="current-password"/></label>
-    <div className="new-password-field"><label htmlFor="new-password">Nova senha</label><input id="new-password" name="newPassword" type="password" minLength={12} maxLength={128} required autoComplete="new-password" aria-describedby="password-hint"/><small id="password-hint">12 a 128 caracteres. Ao salvar, entre novamente nos dispositivos conectados.</small></div>
-    <button className="primary-button" disabled={busy}>{busy ? "Atualizando…" : "Atualizar senha"}</button>
+    <label>Current password<input name="currentPassword" type="password" required autoComplete="current-password"/></label>
+    <div className="new-password-field"><label htmlFor="new-password">New password</label><input id="new-password" name="newPassword" type="password" minLength={12} maxLength={128} required autoComplete="new-password" aria-describedby="password-hint"/><small id="password-hint">12 to 128 characters. When saving, enter the connected devices again.</small></div>
+    <button className="primary-button" disabled={busy}>{busy ? "Updating…" : "Update password"}</button>
   </form>;
 }

@@ -65,14 +65,14 @@ public class HttpMonitorWorker {
         if (monitor.getState() == MonitorState.DOWN && previous != MonitorState.DOWN) {
             incidents.signal(monitor.getOrganizationId(), monitor.getSystemId(), "HTTP:" + monitor.getId(),
                     AlertService.SourceType.HTTP_MONITOR, monitor.getId(), IncidentService.Severity.CRITICAL,
-                    "Monitor HTTP indisponível: " + monitor.getName(), true,
-                    "O endpoint falhou após três leituras confirmadas (" + result.error() + ").");
+                    "HTTP monitor down: " + monitor.getName(), true,
+                    "The endpoint failed three consecutive checks (" + result.error() + ").");
         } else if (monitor.getState() == MonitorState.UP && claim.hasActiveIncident()) {
             // Recovery passes through DEGRADED. Also retry a missed recovery on a fresh UP reading.
             incidents.signal(monitor.getOrganizationId(), monitor.getSystemId(), "HTTP:" + monitor.getId(),
                     AlertService.SourceType.HTTP_MONITOR, monitor.getId(), IncidentService.Severity.CRITICAL,
-                    "Monitor HTTP indisponível: " + monitor.getName(), false,
-                    "Disponibilidade confirmada por pelo menos duas leituras consecutivas bem-sucedidas.");
+                    "HTTP monitor down: " + monitor.getName(), false,
+                    "Availability confirmed by at least two consecutive successful readings.");
         }
     }
     private void release(Claim claim) {

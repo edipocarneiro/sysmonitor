@@ -49,7 +49,7 @@ export function AccessAdministration({ platformAdmin, organizations, view }: {
       setPlatformOrganizations(result.content);
       setOrganizationPages(result.totalPages);
     }).catch(reason => {
-      if (active) setError(message(reason, "Não foi possível carregar a administração de acessos."));
+      if (active) setError(message(reason, "Could not load access administration."));
     }).finally(() => { if (active) setOrganizationLoading(false); });
     return () => { active = false; };
   }, [platformAdmin, organizationPage, organizationSearch]);
@@ -62,7 +62,7 @@ export function AccessAdministration({ platformAdmin, organizations, view }: {
       setUsers(result.content);
       setUserPages(result.totalPages);
     }).catch(reason => {
-      if (active) setError(message(reason, "Não foi possível carregar os usuários da plataforma."));
+      if (active) setError(message(reason, "Could not load platform users."));
     }).finally(() => { if (active) setUserLoading(false); });
     return () => { active = false; };
   }, [platformAdmin, userPage, userSearch]);
@@ -78,7 +78,7 @@ export function AccessAdministration({ platformAdmin, organizations, view }: {
     event.preventDefault(); setError(""); setIssued(null);
     const form = event.currentTarget;
     const selected = Object.entries(access).map(([organizationId, role]) => ({ organizationId, role }));
-    if (!selected.length) { setError("Selecione ao menos uma organização para o novo acesso."); return false; }
+    if (!selected.length) { setError("Select at least one organization for the new access."); return false; }
     const data = new FormData(form);
     try {
       const result = await apiFetch<ProvisionedUser>("/api/v1/platform/users", { method: "POST", body: JSON.stringify({
@@ -86,15 +86,15 @@ export function AccessAdministration({ platformAdmin, organizations, view }: {
       }) });
       const setupUrl = result.activationToken ? `${window.location.origin}/account/setup#recoveryToken=${encodeURIComponent(result.activationToken)}` : undefined;
       setIssued({
-        title: result.created ? "Usuário criado e vinculado" : "Vínculos do usuário atualizados",
-        description: result.created ? "Envie o link abaixo ao usuário. Ele poderá definir a senha durante as próximas 24 horas." : "A identidade já existia; os acessos selecionados foram ativados sem alterar a senha atual.",
+        title: result.created ? "User created and linked" : "Memberships updated",
+        description: result.created ? "Send this link to the user. They have 24 hours to set a password." : "This account already exists. Access was granted without changing the password.",
         setupUrl, expiresAt: result.activationExpiresAt,
       });
       form.reset();
       try { await reloadUsers(); }
-      catch { setError("O acesso foi salvo, mas a lista de usuários não pôde ser atualizada. Reabra esta área para tentar novamente."); }
+      catch { setError("Access was saved, but the user list could not be updated. Reopen this area to try again."); }
       return true;
-    } catch (reason) { setError(message(reason, "Não foi possível provisionar o usuário.")); return false; }
+    } catch (reason) { setError(message(reason, "Could not provision user.")); return false; }
   }
 
   async function invite(event: FormEvent<HTMLFormElement>) {
@@ -105,14 +105,14 @@ export function AccessAdministration({ platformAdmin, organizations, view }: {
     try {
       const invitation = await apiFetch<Invitation>(`/api/v1/orgs/${slug}/invitations`, { method: "POST", body: JSON.stringify({ email: data.get("email"), role: data.get("role") }) });
       setIssued({
-        title: "Convite gerado",
-        description: "Envie este link ao usuário. A conta será criada, ou vinculada se o e-mail já existir, quando ele definir a senha.",
+        title: "Invitation generated",
+        description: "Send this link to the user. The account will be created, or linked if the email already exists, when it sets the password.",
         setupUrl: `${window.location.origin}/account/setup#invitationToken=${encodeURIComponent(invitation.token)}`,
         expiresAt: invitation.expiresAt,
       });
       form.reset();
       return true;
-    } catch (reason) { setError(message(reason, "Não foi possível gerar o convite.")); return false; }
+    } catch (reason) { setError(message(reason, "Unable to generate invitation.")); return false; }
   }
 
   async function updateOrganization(org: PlatformOrganization | MembershipOrganization, displayName: string, status?: PlatformOrganization["status"]) {
@@ -125,8 +125,8 @@ export function AccessAdministration({ platformAdmin, organizations, view }: {
         const updated = await apiFetch<MembershipOrganization>(`/api/v1/orgs/${org.slug}`, { method: "PATCH", body: JSON.stringify({ displayName }) });
         setTenantOrganizations(current => current.map(value => value.id === updated.id ? updated : value));
       }
-      setIssued({ title: "Organização atualizada", description: "O novo nome será usado nos seletores e telas da organização." });
-    } catch (reason) { setError(message(reason, "Não foi possível atualizar a organização.")); }
+      setIssued({ title: "Organization updated", description: "The new name will be used on the organization's selectors and screens." });
+    } catch (reason) { setError(message(reason, "Unable to update the organization.")); }
   }
 
   async function updateUser(user: PlatformUser, payload: UpdateUserPayload, action: "account" | "password") {
@@ -137,11 +137,11 @@ export function AccessAdministration({ platformAdmin, organizations, view }: {
       const removed = [...currentOrganizationIds].filter(value => !nextOrganizationIds.has(value)).length;
       const disabling = user.enabled && !payload.enabled;
       if ((removed > 0 || disabling) && !await confirmAction({
-        title: disabling ? "Desativar esta conta?" : "Remover acessos da conta?",
+        title: disabling ? "Disable this account?" : "Remove account access?",
         description: disabling
-          ? `${user.name} perderá o acesso imediatamente e todas as sessões serão encerradas.${removed ? ` Também serão suspensos ${removed} vínculos ativos.` : ""}`
-          : `${removed} ${removed === 1 ? "vínculo ativo será suspenso" : "vínculos ativos serão suspensos"}. O histórico de auditoria será preservado.`,
-        confirmLabel: disabling ? "Desativar conta" : "Remover acessos",
+          ? `${user.name} will lose access immediately and all sessions will end.${removed ? ` This will also suspend ${removed} active memberships.` : ""}`
+          : `${removed} ${removed === 1 ? "active membership will be suspended" : "active memberships will be suspended"}. Audit history will be preserved.`,
+        confirmLabel: disabling ? "Disable account" : "Remove access",
         tone: "warning",
       })) return false;
     }
@@ -151,10 +151,10 @@ export function AccessAdministration({ platformAdmin, organizations, view }: {
     setUsers(current => current.map(value => value.id === updated.id ? updated : value));
     setEditingUserId(null);
     setIssued({
-      title: action === "password" ? "Senha temporária definida" : "Conta e acessos atualizados",
+      title: action === "password" ? "Temporary password defined" : "Account and access updated",
       description: action === "password"
-        ? "A nova senha deverá ser alterada no próximo login e todas as sessões anteriores foram encerradas."
-        : "Nome, situação da conta e acessos às organizações foram atualizados.",
+        ? "The new password should be changed at the next login and all previous sessions closed."
+        : "Name, account status and organization access updated.",
     });
     return true;
   }
@@ -183,9 +183,9 @@ export function AccessAdministration({ platformAdmin, organizations, view }: {
     setOrganizationLoading(true); setOrganizationPage(0); setOrganizationSearch("");
   }
   const heading = {
-    access: { icon: UserPlus, title: "Pessoas e acessos", description: platformAdmin ? "Selecione as organizações e o papel em cada uma." : "Convide pessoas somente para as organizações em que você é administrador." },
-    organizations: { icon: Building2, title: "Organizações", description: "Nome e situação cadastral." },
-    users: { icon: Users, title: "Usuários da plataforma", description: "Contas com acesso à plataforma." },
+    access: { icon: UserPlus, title: "People and access", description: platformAdmin ? "Select the organizations and the role in each one." : "Invite people only to the organizations in which you are administrator." },
+    organizations: { icon: Building2, title: "Organizations", description: "Name and registration status." },
+    users: { icon: Users, title: "Platform users", description: "Accounts with access to the platform." },
   }[view];
   const HeadingIcon = heading.icon;
   return <section className="settings-workspace-panel access-administration" aria-labelledby="access-administration-title">
@@ -193,23 +193,23 @@ export function AccessAdministration({ platformAdmin, organizations, view }: {
     {error && <p className="form-error" role="alert">{error}</p>}
     {issued && <IssuedAccessPanel value={issued} onClose={() => setIssued(null)} />}
     {view === "access" && (platformAdmin ? <PlatformProvisionForm organizations={platformOrganizations.filter(value => value.status === "ACTIVE")} onSubmit={provision} /> : <TenantInvitationForm organizations={administeredOrganizations} onSubmit={invite} />)}
-    {view === "organizations" && <>{platformAdmin && <form className="inventory-search settings-directory-search" role="search" aria-label="Buscar organizações administráveis" onSubmit={applyOrganizationSearch}><label><span className="visually-hidden">Nome ou slug da organização</span><Search aria-hidden="true"/><input value={organizationSearchDraft} onChange={event => setOrganizationSearchDraft(event.target.value)} maxLength={160} placeholder="Buscar por nome ou slug" /></label><button className="secondary-button" type="submit">Buscar</button>{organizationSearch && <button className="text-action" type="button" onClick={clearOrganizationSearch}>Limpar</button>}</form>}{platformAdmin && organizationLoading ? <div className="loading-state" aria-live="polite"><span /> Carregando organizações…</div> : <div className="organization-editor-list">{editableOrganizations.map(org => <OrganizationEditor key={org.id} organization={org} platform={platformAdmin} onSave={updateOrganization} />)}{!editableOrganizations.length && <p className="list-placeholder">Nenhuma organização administrável foi encontrada.</p>}</div>}{platformAdmin && organizationPages > 1 && <nav className="pagination" aria-label="Paginação de organizações"><button className="secondary-button" type="button" disabled={organizationPage === 0} onClick={() => { setOrganizationLoading(true); setOrganizationPage(value => value - 1); }}>Anterior</button><span>Página {organizationPage + 1} de {organizationPages}</span><button className="secondary-button" type="button" disabled={organizationPage + 1 >= organizationPages} onClick={() => { setOrganizationLoading(true); setOrganizationPage(value => value + 1); }}>Próxima</button></nav>}</>}
+    {view === "organizations" && <>{platformAdmin && <form className="inventory-search settings-directory-search" role="search" aria-label="Search organizations you manage" onSubmit={applyOrganizationSearch}><label><span className="visually-hidden">Organization name or slug</span><Search aria-hidden="true"/><input value={organizationSearchDraft} onChange={event => setOrganizationSearchDraft(event.target.value)} maxLength={160} placeholder="Search by name or slug" /></label><button className="secondary-button" type="submit">Search</button>{organizationSearch && <button className="text-action" type="button" onClick={clearOrganizationSearch}>Clear</button>}</form>}{platformAdmin && organizationLoading ? <div className="loading-state" aria-live="polite"><span /> Loading organizations…</div> : <div className="organization-editor-list">{editableOrganizations.map(org => <OrganizationEditor key={org.id} organization={org} platform={platformAdmin} onSave={updateOrganization} />)}{!editableOrganizations.length && <p className="list-placeholder">No administration organization has been found.</p>}</div>}{platformAdmin && organizationPages > 1 && <nav className="pagination" aria-label="Organization pagination"><button className="secondary-button" type="button" disabled={organizationPage === 0} onClick={() => { setOrganizationLoading(true); setOrganizationPage(value => value - 1); }}>Prev</button><span>Page {organizationPage + 1} of {organizationPages}</span><button className="secondary-button" type="button" disabled={organizationPage + 1 >= organizationPages} onClick={() => { setOrganizationLoading(true); setOrganizationPage(value => value + 1); }}>Next</button></nav>}</>}
     {view === "users" && platformAdmin && <>
-      <form className="inventory-search settings-directory-search" role="search" aria-label="Buscar usuários" onSubmit={applyUserSearch}><label><span className="visually-hidden">Nome ou e-mail do usuário</span><Search aria-hidden="true"/><input value={userSearchDraft} onChange={event => setUserSearchDraft(event.target.value)} maxLength={160} placeholder="Buscar por nome ou e-mail" /></label><button className="secondary-button" type="submit">Buscar</button>{userSearch && <button className="text-action" type="button" onClick={clearUserSearch}>Limpar</button>}</form>
-      {userLoading ? <div className="loading-state" aria-live="polite"><span /> Carregando usuários…</div> : <div className="platform-user-list">{users.map(user => {
+      <form className="inventory-search settings-directory-search" role="search" aria-label="Search Users" onSubmit={applyUserSearch}><label><span className="visually-hidden">User name or email</span><Search aria-hidden="true"/><input value={userSearchDraft} onChange={event => setUserSearchDraft(event.target.value)} maxLength={160} placeholder="Search by name or email" /></label><button className="secondary-button" type="submit">Search</button>{userSearch && <button className="text-action" type="button" onClick={clearUserSearch}>Clear</button>}</form>
+      {userLoading ? <div className="loading-state" aria-live="polite"><span /> Loading users…</div> : <div className="platform-user-list">{users.map(user => {
         const activeMemberships = user.memberships.filter(value => value.status === "ACTIVE");
         const editing = editingUserId === user.id;
         return <div className={`platform-user-entry ${editing ? "editing" : ""}`} key={user.id}>
           <article className="platform-user-row">
             <span className="user-monogram">{initials(user.name)}</span>
-            <div><strong>{user.name}</strong><small>{user.email}</small><div className="membership-chips">{user.platformRole === "PLATFORM_ADMIN" && <span className="role-label">Administrador global</span>}{activeMemberships.map(value => <span className="membership-chip active" key={value.organizationId}>{value.organizationName} · {roleLabel(value.role)}</span>)}{!activeMemberships.length && <span className="membership-chip neutral">Sem organização ativa</span>}{user.passwordChangeRequired && <span className="membership-chip warning">Troca de senha pendente</span>}</div></div>
-            <span className={`status-label ${user.enabled ? "active" : "suspended"}`}>{user.enabled ? "Ativo" : "Desativado"}</span>
-            <button className="secondary-button user-edit-button" type="button" aria-expanded={editing} aria-controls={`user-editor-${user.id}`} onClick={() => setEditingUserId(current => current === user.id ? null : user.id)}><Pencil />{editing ? "Fechar" : "Editar"}</button>
+            <div><strong>{user.name}</strong><small>{user.email}</small><div className="membership-chips">{user.platformRole === "PLATFORM_ADMIN" && <span className="role-label">Global administrator</span>}{activeMemberships.map(value => <span className="membership-chip active" key={value.organizationId}>{value.organizationName} · {roleLabel(value.role)}</span>)}{!activeMemberships.length && <span className="membership-chip neutral">No active organization</span>}{user.passwordChangeRequired && <span className="membership-chip warning">Password change required</span>}</div></div>
+            <span className={`status-label ${user.enabled ? "active" : "suspended"}`}>{user.enabled ? "Active" : "Deactivated"}</span>
+            <button className="secondary-button user-edit-button" type="button" aria-expanded={editing} aria-controls={`user-editor-${user.id}`} onClick={() => setEditingUserId(current => current === user.id ? null : user.id)}><Pencil />{editing ? "Close" : "Edit"}</button>
           </article>
           {editing && <UserEditor user={user} organizations={platformOrganizations} onSave={updateUser} onClose={() => setEditingUserId(null)} />}
         </div>;
-      })}{!users.length && <div className="empty-state compact-empty"><Users/><h2>Nenhum usuário encontrado</h2><p>{userSearch ? "Revise o termo ou limpe a busca para consultar todo o diretório." : "Nenhum usuário foi cadastrado na plataforma."}</p>{userSearch && <button className="secondary-button" type="button" onClick={clearUserSearch}>Limpar busca</button>}</div>}</div>}
-      {userPages > 1 && <nav className="pagination" aria-label="Paginação de usuários"><button className="secondary-button" type="button" disabled={userPage === 0} onClick={() => { setUserLoading(true); setUserPage(value => value - 1); }}>Anterior</button><span>Página {userPage + 1} de {userPages}</span><button className="secondary-button" type="button" disabled={userPage + 1 >= userPages} onClick={() => { setUserLoading(true); setUserPage(value => value + 1); }}>Próxima</button></nav>}
+      })}{!users.length && <div className="empty-state compact-empty"><Users/><h2>No user found</h2><p>{userSearch ? "Review the term or clear the search to view the entire directory." : "No user was registered on the platform."}</p>{userSearch && <button className="secondary-button" type="button" onClick={clearUserSearch}>Clear search</button>}</div>}</div>}
+      {userPages > 1 && <nav className="pagination" aria-label="User pagination"><button className="secondary-button" type="button" disabled={userPage === 0} onClick={() => { setUserLoading(true); setUserPage(value => value - 1); }}>Prev</button><span>Page {userPage + 1} of {userPages}</span><button className="secondary-button" type="button" disabled={userPage + 1 >= userPages} onClick={() => { setUserLoading(true); setUserPage(value => value + 1); }}>Next</button></nav>}
     </>}
   </section>;
 }
@@ -254,13 +254,13 @@ function UserEditor({ user, organizations, onSave, onClose }: { user: PlatformUs
         organizations: organizationsPayload(),
       }, "account");
       if (saved) dialogRef.current?.close();
-    } catch (reason) { setAccountError(message(reason, "Não foi possível atualizar o usuário.")); }
+    } catch (reason) { setAccountError(message(reason, "Could not update user.")); }
     finally { setAccountBusy(false); }
   }
   async function submitPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setPasswordError("");
-    if (!temporaryPassword) { setPasswordError("Informe a nova senha temporária."); return; }
-    if (temporaryPassword !== confirmation) { setPasswordError("A confirmação da senha temporária não confere."); return; }
+    if (!temporaryPassword) { setPasswordError("Please enter the new temporary password."); return; }
+    if (temporaryPassword !== confirmation) { setPasswordError("The temporary passwords do not match."); return; }
     setPasswordBusy(true);
     try {
       const saved = await onSave(user, {
@@ -270,7 +270,7 @@ function UserEditor({ user, organizations, onSave, onClose }: { user: PlatformUs
         temporaryPassword,
       }, "password");
       if (saved) dialogRef.current?.close();
-    } catch (reason) { setPasswordError(message(reason, "Não foi possível redefinir a senha.")); }
+    } catch (reason) { setPasswordError(message(reason, "Could not reset password.")); }
     finally { setPasswordBusy(false); }
   }
   const accessTab = section === "access";
@@ -282,10 +282,10 @@ function UserEditor({ user, organizations, onSave, onClose }: { user: PlatformUs
   return <dialog ref={dialogRef} id={`user-editor-${user.id}`} className="platform-user-editor-dialog"
     aria-labelledby={`user-editor-title-${user.id}`} onClose={onClose}>
     <header className="user-editor-heading">
-      <div><h2 id={`user-editor-title-${user.id}`} title={user.name}>Editar {user.name}</h2><small title={user.email}>{user.email}</small></div>
-      <button className="icon-button" type="button" aria-label="Fechar edição do usuário" onClick={() => dialogRef.current?.close()}><X /></button>
+      <div><h2 id={`user-editor-title-${user.id}`} title={user.name}>Edit {user.name}</h2><small title={user.email}>{user.email}</small></div>
+      <button className="icon-button" type="button" aria-label="Close user edit" onClick={() => dialogRef.current?.close()}><X /></button>
     </header>
-    <div className="user-editor-tabs" role="tablist" aria-label="Tarefa de edição" onKeyDown={event => {
+    <div className="user-editor-tabs" role="tablist" aria-label="Editing task" onKeyDown={event => {
       if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
       event.preventDefault();
       if (event.key === "Home") chooseTab("access");
@@ -293,33 +293,33 @@ function UserEditor({ user, organizations, onSave, onClose }: { user: PlatformUs
       else chooseTab(accessTab ? "password" : "access");
     }}>
       <button id={`user-access-tab-${user.id}`} type="button" role="tab" aria-selected={accessTab} tabIndex={accessTab ? 0 : -1}
-        aria-controls={`user-access-${user.id}`} onClick={() => setSection("access")}><Users/>Conta e acessos</button>
+        aria-controls={`user-access-${user.id}`} onClick={() => setSection("access")}><Users/>Account and access</button>
       <button id={`user-password-tab-${user.id}`} type="button" role="tab" aria-selected={!accessTab} tabIndex={accessTab ? -1 : 0}
-        aria-controls={`user-password-${user.id}`} onClick={() => setSection("password")}><KeyRound/>Redefinir senha</button>
+        aria-controls={`user-password-${user.id}`} onClick={() => setSection("password")}><KeyRound/>Reset Password</button>
     </div>
     <div key={section} className="user-editor-body" id={panelId} role="tabpanel" aria-labelledby={`user-${section}-tab-${user.id}`}>
       {accessTab ? <form id={`${panelId}-form`} className="user-account-form" onSubmit={submitAccount}>
         <div className="form-grid">
-          <label><span>Nome</span><input value={name} required minLength={2} maxLength={160} autoComplete="name" onChange={event => setName(event.target.value)} /></label>
+          <label><span>Name</span><input value={name} required minLength={2} maxLength={160} autoComplete="name" onChange={event => setName(event.target.value)} /></label>
         </div>
         <label className="user-enabled-toggle"><input type="checkbox" checked={enabled} onChange={event => setEnabled(event.target.checked)} />
-          <span><strong>Conta ativa</strong><small>Desativar encerra as sessões e bloqueia novos acessos.</small></span></label>
-        <PlatformOrganizationAccessPicker legend="Acesso às organizações" subject={user.name} seedOrganizations={activeOrganizations} value={access} onChange={setAccess} />
-        {unavailableAccessCount > 0 && <p className="field-help">{unavailableAccessCount === 1 ? "Um vínculo com organização indisponível será mantido" : `${unavailableAccessCount} vínculos com organizações indisponíveis serão mantidos`} apenas no histórico de auditoria.</p>}
+          <span><strong>Active Account</strong><small>Disabling the account ends all sessions and prevents sign-in.</small></span></label>
+        <PlatformOrganizationAccessPicker legend="Organization access" subject={user.name} seedOrganizations={activeOrganizations} value={access} onChange={setAccess} />
+        {unavailableAccessCount > 0 && <p className="field-help">{unavailableAccessCount === 1 ? "One membership in an unavailable organization will remain" : `${unavailableAccessCount} memberships in unavailable organizations will remain`} only in the audit history.</p>}
       </form> : <form id={`${panelId}-form`} className="temporary-password-section" onSubmit={submitPassword}>
         <div className="form-grid two-columns">
-          <label><span>Senha temporária</span><input type="password" value={temporaryPassword} required minLength={12} maxLength={128} autoComplete="new-password" onChange={event => setTemporaryPassword(event.target.value)} /><small>Use de 12 a 128 caracteres e compartilhe por um canal seguro.</small></label>
-          <label><span>Confirmar senha temporária</span><input type="password" value={confirmation} required minLength={12} maxLength={128} autoComplete="new-password" onChange={event => setConfirmation(event.target.value)} /></label>
+          <label><span>Temporary password</span><input type="password" value={temporaryPassword} required minLength={12} maxLength={128} autoComplete="new-password" onChange={event => setTemporaryPassword(event.target.value)} /><small>Use 12 to 128 characters and share over a secure channel.</small></label>
+          <label><span>Confirm temporary password</span><input type="password" value={confirmation} required minLength={12} maxLength={128} autoComplete="new-password" onChange={event => setConfirmation(event.target.value)} /></label>
         </div>
-        <p className="password-impact">Todas as sessões atuais serão encerradas e a troca será exigida no próximo acesso.</p>
+        <p className="password-impact">All current sessions will end. The user must change their password at next sign-in.</p>
       </form>}
     </div>
     <footer className="user-editor-actions">
       {(accessTab ? accountError : passwordError) && <p className="form-error" role="alert">{accessTab ? accountError : passwordError}</p>}
-      <span className="user-change-count" role="status">{accessTab && accountChanges > 0 && `${accountChanges} ${accountChanges === 1 ? "alteração pendente" : "alterações pendentes"}`}</span>
-      <button className="secondary-button" type="button" onClick={() => dialogRef.current?.close()}>Cancelar</button>
-      {accessTab ? <button className="primary-button" type="submit" form={`${panelId}-form`} disabled={accountBusy || accountChanges === 0}>{accountBusy ? "Salvando…" : "Salvar alterações"}</button>
-        : <button className="danger-button" type="submit" form={`${panelId}-form`} disabled={passwordBusy}>{passwordBusy ? "Redefinindo…" : "Redefinir senha"}</button>}
+      <span className="user-change-count" role="status">{accessTab && accountChanges > 0 && `${accountChanges} ${accountChanges === 1 ? "pending change" : "pending changes"}`}</span>
+      <button className="secondary-button" type="button" onClick={() => dialogRef.current?.close()}>Cancel</button>
+      {accessTab ? <button className="primary-button" type="submit" form={`${panelId}-form`} disabled={accountBusy || accountChanges === 0}>{accountBusy ? "Saving…" : "Save Changes"}</button>
+        : <button className="danger-button" type="submit" form={`${panelId}-form`} disabled={passwordBusy}>{passwordBusy ? "Resetting…" : "Reset Password"}</button>}
     </footer>
   </dialog>;
 }
@@ -329,10 +329,10 @@ function PlatformProvisionForm({ organizations, onSubmit }: { organizations: Pla
   const [busy, setBusy] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) { setBusy(true); try { if (await onSubmit(event, access)) setAccess({}); } finally { setBusy(false); } }
   return <form className="access-provision-form" onSubmit={submit}>
-    <div className="settings-title"><UserPlus /><div><h3>Identidade e acessos</h3><p>Para e-mails já cadastrados, esta ação atualiza os acessos selecionados e preserva a senha.</p></div></div>
-    <div className="form-grid two-columns"><label><span>Nome</span><input name="name" required minLength={2} maxLength={160} autoComplete="name" /></label><label><span>E-mail</span><input name="email" type="email" required maxLength={320} autoComplete="email" /></label></div>
-    <PlatformOrganizationAccessPicker legend="Organizações e papéis" subject="o novo usuário" seedOrganizations={organizations} value={access} onChange={setAccess} />
-    <button className="primary-button" disabled={busy}><Plus />{busy ? "Salvando…" : "Salvar identidade e acessos"}</button>
+    <div className="settings-title"><UserPlus /><div><h3>Identity and access</h3><p>For existing users, this updates selected permissions and keeps the current password.</p></div></div>
+    <div className="form-grid two-columns"><label><span>Name</span><input name="name" required minLength={2} maxLength={160} autoComplete="name" /></label><label><span>E-mail</span><input name="email" type="email" required maxLength={320} autoComplete="email" /></label></div>
+    <PlatformOrganizationAccessPicker legend="Organizations and roles" subject="the new user" seedOrganizations={organizations} value={access} onChange={setAccess} />
+    <button className="primary-button" disabled={busy}><Plus />{busy ? "Saving…" : "Save identity and access"}</button>
   </form>;
 }
 
@@ -373,11 +373,11 @@ function PlatformOrganizationAccessPicker({ legend, subject, seedOrganizations, 
     setLoading(true); setPage(0); setSearch(next);
   }
   return <fieldset className="organization-access-picker remote-access-picker"><legend>{legend}</legend>
-    <div className="access-picker-toolbar"><div role="search" aria-label={`Buscar organizações para ${subject}`}><label><Search/><span className="visually-hidden">Nome ou slug</span><input value={searchDraft} maxLength={160} placeholder="Buscar organização" onChange={event => setSearchDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); applySearch(); } }} /></label><button className="secondary-button" type="button" onClick={applySearch}>Buscar</button></div><span>{Object.keys(value).length} {Object.keys(value).length === 1 ? "selecionada" : "selecionadas"}</span></div>
-    {loading && <div className="loading-state compact" aria-live="polite"><span/> Carregando organizações…</div>}
-    {!loading && visible.map(org => <div className="organization-access-row" key={org.id}><label><input type="checkbox" checked={Boolean(value[org.id])} onChange={event => toggle(org, event.target.checked)} /><span><strong>{org.displayName}</strong><small>/{org.slug}{selectedOutsidePage.some(selected => selected.id === org.id) ? " · selecionada fora desta página" : ""}</small></span></label>{value[org.id] && <select aria-label={`Papel de ${subject} em ${org.displayName}`} value={value[org.id]} onChange={event => onChange({ ...value, [org.id]: event.target.value as TenantRole })}><option value="ADMIN">Administrador</option><option value="OPERATOR">Operador</option><option value="VIEWER">Visualizador</option></select>}</div>)}
-    {!loading && !visible.length && <p className="organization-access-empty">Nenhuma organização ativa corresponde à busca.</p>}
-    {totalPages > 1 && <nav className="access-picker-pagination" aria-label="Paginação das organizações"><button type="button" disabled={page === 0} onClick={() => { setLoading(true); setPage(current => current - 1); }}>Anterior</button><span>Página {page + 1} de {totalPages}</span><button type="button" disabled={page + 1 >= totalPages} onClick={() => { setLoading(true); setPage(current => current + 1); }}>Próxima</button></nav>}
+    <div className="access-picker-toolbar"><div role="search" aria-label={`Search organizations for ${subject}`}><label><Search/><span className="visually-hidden">Name or slug</span><input value={searchDraft} maxLength={160} placeholder="Search organizations" onChange={event => setSearchDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); applySearch(); } }} /></label><button className="secondary-button" type="button" onClick={applySearch}>Search</button></div><span>{Object.keys(value).length} {Object.keys(value).length === 1 ? "selected" : "selected"}</span></div>
+    {loading && <div className="loading-state compact" aria-live="polite"><span/> Loading organizations…</div>}
+    {!loading && visible.map(org => <div className="organization-access-row" key={org.id}><label><input type="checkbox" checked={Boolean(value[org.id])} onChange={event => toggle(org, event.target.checked)} /><span><strong>{org.displayName}</strong><small>/{org.slug}{selectedOutsidePage.some(selected => selected.id === org.id) ? " · selected outside this page" : ""}</small></span></label>{value[org.id] && <select aria-label={`Role for ${subject} in ${org.displayName}`} value={value[org.id]} onChange={event => onChange({ ...value, [org.id]: event.target.value as TenantRole })}><option value="ADMIN">Admin</option><option value="OPERATOR">Operator</option><option value="VIEWER">Viewer</option></select>}</div>)}
+    {!loading && !visible.length && <p className="organization-access-empty">No active organization matches the search.</p>}
+    {totalPages > 1 && <nav className="access-picker-pagination" aria-label="Organization pagination"><button type="button" disabled={page === 0} onClick={() => { setLoading(true); setPage(current => current - 1); }}>Prev</button><span>Page {page + 1} of {totalPages}</span><button type="button" disabled={page + 1 >= totalPages} onClick={() => { setLoading(true); setPage(current => current + 1); }}>Next</button></nav>}
   </fieldset>;
 }
 
@@ -385,9 +385,9 @@ function TenantInvitationForm({ organizations, onSubmit }: { organizations: Memb
   const [busy, setBusy] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) { setBusy(true); try { await onSubmit(event); } finally { setBusy(false); } }
   return <form className="access-provision-form" onSubmit={submit}>
-    <div className="settings-title"><UserPlus /><div><h3>Convidar usuário</h3><p>O convite cria o vínculo somente após o destinatário definir a senha.</p></div></div>
-    <div className="form-grid three-columns"><label><span>E-mail</span><input name="email" type="email" required maxLength={320} /></label><label><span>Organização</span><select name="organization" required>{organizations.map(org => <option value={org.slug} key={org.id}>{org.displayName}</option>)}</select></label><label><span>Papel</span><select name="role" defaultValue="VIEWER"><option value="ADMIN">Administrador</option><option value="OPERATOR">Operador</option><option value="VIEWER">Visualizador</option></select></label></div>
-    <button className="primary-button" disabled={busy}><Link2 />{busy ? "Gerando…" : "Gerar convite"}</button>
+    <div className="settings-title"><UserPlus /><div><h3>Invite User</h3><p>The invitation creates the link only after the recipient sets the password.</p></div></div>
+    <div className="form-grid three-columns"><label><span>E-mail</span><input name="email" type="email" required maxLength={320} /></label><label><span>Organization</span><select name="organization" required>{organizations.map(org => <option value={org.slug} key={org.id}>{org.displayName}</option>)}</select></label><label><span>Role</span><select name="role" defaultValue="VIEWER"><option value="ADMIN">Admin</option><option value="OPERATOR">Operator</option><option value="VIEWER">Viewer</option></select></label></div>
+    <button className="primary-button" disabled={busy}><Link2 />{busy ? "Generating…" : "Generate Invitation"}</button>
   </form>;
 }
 
@@ -397,11 +397,11 @@ function OrganizationEditor({ organization, platform, onSave }: { organization: 
   const [busy, setBusy] = useState(false);
   async function submit(event: FormEvent) { event.preventDefault(); setBusy(true); try { await onSave(organization, name, platform ? status : undefined); } finally { setBusy(false); } }
   return <form className="organization-editor" onSubmit={submit}>
-    <div className="organization-editor-identity"><span className="org-monogram platform"><Building2 /></span><span><strong>{organization.displayName}</strong><small>/{organization.slug} · identificador permanente</small></span></div>
+    <div className="organization-editor-identity"><span className="org-monogram platform"><Building2 /></span><span><strong>{organization.displayName}</strong><small>/{organization.slug} · Permanent identifier</small></span></div>
     <div className="organization-editor-controls">
-      <label><span>Nome exibido</span><input value={name} required maxLength={160} onChange={event => setName(event.target.value)} /></label>
-      {platform && <label><span>Situação</span><select value={status} onChange={event => setStatus(event.target.value as PlatformOrganization["status"])}><option value="ACTIVE">Ativa</option><option value="SUSPENDED">Suspensa</option></select></label>}
-      <button className="secondary-button" disabled={busy}>{busy ? "Salvando…" : "Salvar alterações"}</button>
+      <label><span>Display name</span><input value={name} required maxLength={160} onChange={event => setName(event.target.value)} /></label>
+      {platform && <label><span>Status</span><select value={status} onChange={event => setStatus(event.target.value as PlatformOrganization["status"])}><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option></select></label>}
+      <button className="secondary-button" disabled={busy}>{busy ? "Saving…" : "Save Changes"}</button>
     </div>
   </form>;
 }
@@ -413,11 +413,11 @@ function IssuedAccessPanel({ value, onClose }: { value: IssuedAccess; onClose: (
     if (!value.setupUrl) return;
     setCopyError("");
     try { await navigator.clipboard.writeText(value.setupUrl); setCopied(true); }
-    catch { setCopyError("Não foi possível copiar automaticamente. Selecione o link e copie manualmente."); }
+    catch { setCopyError("Clipboard unavailable. Select and copy the link manually."); }
   }
-  return <aside className={`${value.setupUrl ? "secret-once" : "success-message"} access-issued ${value.setupUrl ? "" : "access-issued-simple"}`} aria-label="Resultado da administração de acesso" aria-live="polite"><Check /><div><strong>{value.title}</strong><p>{value.description}</p>{value.setupUrl && <><code>{value.setupUrl}</code><small>Expira em {value.expiresAt ? new Date(value.expiresAt).toLocaleString("pt-BR") : "24 horas"}. O token não será exibido novamente.</small>{copyError && <span className="copy-error">{copyError}</span>}</>}</div><div className="issued-actions">{value.setupUrl && <button className="secondary-button" type="button" onClick={copy}><Copy />{copied ? "Copiado" : "Copiar link"}</button>}<button className="text-action" type="button" onClick={onClose}>Fechar</button></div></aside>;
+  return <aside className={`${value.setupUrl ? "secret-once" : "success-message"} access-issued ${value.setupUrl ? "" : "access-issued-simple"}`} aria-label="Access management result" aria-live="polite"><Check /><div><strong>{value.title}</strong><p>{value.description}</p>{value.setupUrl && <><code>{value.setupUrl}</code><small>Expires at {value.expiresAt ? new Date(value.expiresAt).toLocaleString("en-US") : "24 hours"}. The token will not be displayed again.</small>{copyError && <span className="copy-error">{copyError}</span>}</>}</div><div className="issued-actions">{value.setupUrl && <button className="secondary-button" type="button" onClick={copy}><Copy />{copied ? "Copied" : "Copy Link"}</button>}<button className="text-action" type="button" onClick={onClose}>Close</button></div></aside>;
 }
 
-function roleLabel(role: TenantRole) { return { ADMIN: "Administrador", OPERATOR: "Operador", VIEWER: "Visualizador" }[role]; }
+function roleLabel(role: TenantRole) { return { ADMIN: "Admin", OPERATOR: "Operator", VIEWER: "Viewer" }[role]; }
 function initials(name: string) { return name.split(/\s+/).slice(0, 2).map(value => value[0]).join("").toUpperCase(); }
 function message(reason: unknown, fallback: string) { return reason instanceof Error ? reason.message : fallback; }

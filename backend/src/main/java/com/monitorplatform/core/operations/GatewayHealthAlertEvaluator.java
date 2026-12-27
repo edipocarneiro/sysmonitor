@@ -84,18 +84,18 @@ public class GatewayHealthAlertEvaluator {
         if (sample.consecutive() < (active ? scope.minimum() : RECOVERY_CONFIRMATIONS)) return;
 
         String title = switch (sample.status()) {
-            case HEALTHY -> "API do Gateway disponível";
-            case DEGRADED -> "API do Gateway com latência elevada";
-            case UNAVAILABLE -> "Indisponibilidade na API do Gateway";
-            case CONNECTION_FAILURE -> "Falha de conexão com o Gateway";
-            case AUTHENTICATION_FAILURE -> "Falha de acesso à API do Gateway";
-            case RATE_LIMITED -> "Limite de requisições do Gateway atingido";
+            case HEALTHY -> "Gateway API available";
+            case DEGRADED -> "Gateway API with high latency";
+            case UNAVAILABLE -> "Unavailability in Gateway API";
+            case CONNECTION_FAILURE -> "Gateway Connection Failed";
+            case AUTHENTICATION_FAILURE -> "Gateway API Access Failed";
+            case RATE_LIMITED -> "Gateway requests limit hit";
         };
         var severity = switch (sample.status()) {
             case DEGRADED, RATE_LIMITED -> IncidentService.Severity.WARNING;
             default -> IncidentService.Severity.ERROR;
         };
-        String evidence = "Ambiente %s · %d observações consecutivas · duração da última checagem %d ms."
+        String evidence = "Environment %s · %d consecutive observations · last check took %d ms."
                 .formatted(scope.environmentName(), sample.consecutive(), sample.latencyMillis());
         if (!consoleUrl.isBlank()) {
             evidence += "\n" + consoleUrl + "/org/" + scope.organizationSlug() + "/operations?tab=incidents";

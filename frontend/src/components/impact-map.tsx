@@ -59,7 +59,7 @@ function topology({ data, selected, rows, slug, slot }: Props) {
     row,
     key: row.source.id,
     icon: sourceIcons[row.source.kind],
-    label: row.source.kind === "EVENT" ? "Eventos" : row.source.name,
+    label: row.source.kind === "EVENT" ? "Events" : row.source.name,
     hint: kinds[row.source.kind],
   });
   let center: Node;
@@ -85,15 +85,15 @@ function topology({ data, selected, rows, slug, slot }: Props) {
   } else {
     center = {
       key: "environment",
-      label: item.environment || "Ambiente",
+      label: item.environment || "Environment",
       icon: Database,
-      hint: "Ambiente",
+      hint: "Environment",
       href: base + "/systems/" + item.systemId,
     };
     systems.push({
       key: "system",
-      label: item.system || "Sistema",
-      hint: "Sistema",
+      label: item.system || "System",
+      hint: "System",
       icon: Boxes,
       href: base + "/systems/" + item.systemId,
     });
@@ -105,7 +105,7 @@ function topology({ data, selected, rows, slug, slot }: Props) {
           : {
               key: link.serverId,
               label: link.server,
-              hint: "Servidor",
+              hint: "Server",
               icon: Server,
               href: base + "/servers/" + link.serverId,
             },
@@ -215,7 +215,7 @@ export function ImpactMap(props: Props) {
             {node.hint}
             {node.row && " · " + value(point)}
           </span>
-          {compare && node.row && <span className="baseline">Antes {value(node.row.slots[0])}</span>}
+          {compare && node.row && <span className="baseline">Before {value(node.row.slots[0])}</span>}
         </span>
       </>
     );
@@ -249,7 +249,7 @@ export function ImpactMap(props: Props) {
         ref={frame}
         data-narrow={narrow}
         style={{ height }}
-        aria-label="Mapa de vínculos cadastrados"
+        aria-label="Registered dependencies"
       >
         <svg className="wires" aria-hidden="true">
           {others.map(({ node, xy }) => (
@@ -268,20 +268,20 @@ export function ImpactMap(props: Props) {
       </div>
       <div className="legend">
         <span>
-          Vínculos do inventário atual{" "}
+          Current inventory links{" "}
           {selected.source.kind === "SERVER" && !edges(data, selected.source).length
             ? data.moreDeployments
-              ? "· Sem vínculo nesta seleção"
-              : "· Sem implantação vinculada"
+              ? "· No link in this selection"
+              : "· No linked deployment"
             : ""}
         </span>
         {(hidden > 0 || data.moreDeployments || data.hasNext || data.page > 0) && (
           <span>
-            Mapa parcial ·{" "}
+            Partial map ·{" "}
             {[
-              hidden > 0 && (hidden === 1 ? "1 item oculto" : hidden + " itens ocultos"),
-              data.moreDeployments && "há vínculos fora do mapa",
-              (data.hasNext || data.page > 0) && "há fontes em outras páginas",
+              hidden > 0 && (hidden === 1 ? "1 hidden item" : hidden + " hidden items"),
+              data.moreDeployments && "there are links outside the map",
+              (data.hasNext || data.page > 0) && "more sources on other pages",
             ]
               .filter(Boolean)
               .join(" · ")}

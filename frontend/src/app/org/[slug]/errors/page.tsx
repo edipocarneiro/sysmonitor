@@ -66,7 +66,7 @@ export default function ErrorsPage() {
     ]).then(([organization, profile]) => {
       if (!active) return;
       setTenant(organization); setMe(profile);
-    }).catch(reason => { if (active) setError(message(reason, "Não foi possível carregar o contexto da organização.")); });
+    }).catch(reason => { if (active) setError(message(reason, "Could not load the context of the organization.")); });
     return () => { active = false; };
   }, [slug, contextKey]);
 
@@ -77,7 +77,7 @@ export default function ErrorsPage() {
       setResult(value);
     }).catch(reason => {
       if (!active) return;
-      setResult(null); setError(message(reason, "Não foi possível consultar os erros agrupados."));
+      setResult(null); setError(message(reason, "Could not load grouped errors."));
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [slug, applied, page, refreshKey]);
@@ -92,7 +92,7 @@ export default function ErrorsPage() {
       if (!active) return;
       setFocusedIssue(issue); setStatusDraft(issue.status);
       requestAnimationFrame(() => focusRef.current?.focus());
-    }).catch(reason => { if (active) setFocusError(message(reason, "Não foi possível abrir o erro selecionado.")); })
+    }).catch(reason => { if (active) setFocusError(message(reason, "Could not open selected error.")); })
       .finally(() => { if (active) setFocusLoading(false); }); });
     return () => { active = false; };
   }, [slug, requestedIssueId]);
@@ -102,7 +102,7 @@ export default function ErrorsPage() {
     if (!requestedIssueId) return () => { active = false; };
     Promise.resolve().then(() => { if (!active) return; setFocusedEvidence(null); setEvidenceLoading(true); setEvidenceError(""); return apiFetch<IssueEvidence>(`/api/v1/orgs/${slug}/issues/${requestedIssueId}/occurrences?size=5`)
       .then(value => { if (active) setFocusedEvidence(value); })
-      .catch(reason => { if (active) setEvidenceError(message(reason, "Não foi possível carregar as ocorrências recentes.")); })
+      .catch(reason => { if (active) setEvidenceError(message(reason, "Could not load recent occurrences.")); })
       .finally(() => { if (active) setEvidenceLoading(false); }); });
     return () => { active = false; };
   }, [slug, requestedIssueId, refreshKey]);
@@ -112,9 +112,9 @@ export default function ErrorsPage() {
     .flatMap(system => system.environments.map(environment => ({ ...environment, systemName: system.name }))),
   [systems, draft.systemId]);
   const tags: Array<[string,Partial<Filters>]> = [];
-  if (applied.systemId) tags.push([systems.find(s=>s.id===applied.systemId)?.name || "Sistema selecionado",{systemId:"",environmentId:""}]);
-  if (applied.environmentId) tags.push([environments.find(e=>e.id===applied.environmentId)?.name || "Ambiente selecionado",{environmentId:""}]);
-  if (applied.search) tags.push(["Padrão · "+applied.search,{search:""}]);
+  if (applied.systemId) tags.push([systems.find(s=>s.id===applied.systemId)?.name || "Selected system",{systemId:"",environmentId:""}]);
+  if (applied.environmentId) tags.push([environments.find(e=>e.id===applied.environmentId)?.name || "Selected Environment",{environmentId:""}]);
+  if (applied.search) tags.push(["Pattern · "+applied.search,{search:""}]);
   if (applied.status && applied.status!=="OPEN") tags.push([issueStatusLabels[applied.status],{status:"OPEN"}]);
   const canOperate = tenant !== null && tenant.role !== "VIEWER";
 
@@ -137,15 +137,15 @@ export default function ErrorsPage() {
         method: "PATCH", body: JSON.stringify({ status: statusDraft }),
       });
       setFocusedIssue(updated); setStatusDraft(updated.status);
-      setNotice(`Estado alterado para ${issueStatusLabels[updated.status]}.`);
+      setNotice(`Status changed to ${issueStatusLabels[updated.status]}.`);
       setLoading(true); replaceUrl(applied, 0, requestedIssueId); setRefreshKey(value => value + 1);
-    } catch (reason) { setError(message(reason, "Não foi possível alterar o estado do erro.")); }
+    } catch (reason) { setError(message(reason, "Could not change error status.")); }
     finally { setSavingId(null); }
   }
 
   async function copyEventId(eventId: string) {
-    try { await navigator.clipboard.writeText(eventId); setNotice("ID do evento copiado."); }
-    catch { setError("Não foi possível copiar o ID do evento. Selecione o valor manualmente."); }
+    try { await navigator.clipboard.writeText(eventId); setNotice("Event ID copied."); }
+    catch { setError("Could not copy the event ID. Select and copy it manually."); }
   }
 
   function replaceUrl(filters: Filters, nextPage: number, issueId: string | null) {
@@ -162,46 +162,46 @@ export default function ErrorsPage() {
 
   return <AppShell platformAdmin={me?.platformRole === "PLATFORM_ADMIN"} tenantSlug={slug}>
     <header className="page-header events-page-header">
-      <div><h1>Erros agrupados</h1></div>
-      <button className="secondary-button" type="button" disabled={loading} onClick={() => { setLoading(true); setError(""); replaceUrl(applied, 0, requestedIssueId); setRefreshKey(value => value + 1); }}><RefreshCw size={16} /> Atualizar</button>
+      <div><h1>Issues</h1></div>
+      <button className="secondary-button" type="button" disabled={loading} onClick={() => { setLoading(true); setError(""); replaceUrl(applied, 0, requestedIssueId); setRefreshKey(value => value + 1); }}><RefreshCw size={16} /> Refresh</button>
     </header>
     <EventWorkspaceNav tenantSlug={slug} />
 
-    <form className="issue-filters" aria-label="Filtros de erros agrupados" onSubmit={applyFilters}>
-      <div className="event-search-field"><Search size={17} aria-hidden="true" /><label><span>Buscar padrão</span><input value={draft.search} maxLength={200} placeholder="Ex.: IllegalStateException" onChange={event => setDraft(value => ({ ...value, search: event.target.value }))} /></label></div>
-      <label><span>Estado</span><select value={draft.status} onChange={event => setDraft(value => ({ ...value, status: event.target.value as Filters["status"] }))}><option value="">Todos os estados</option>{Object.entries(issueStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-      <div className="event-filter-actions"><button className="primary-button" type="submit"><Filter size={16} /> Aplicar filtros</button><button className="text-action" type="button" onClick={resetFilters}>Limpar</button></div>
-      <details className="issue-more-filters"><summary>Sistema e ambiente{(draft.systemId || draft.environmentId) && ` (${[draft.systemId, draft.environmentId].filter(Boolean).length})`}</summary><div>
-      <RemoteInventorySelect<SystemItem> slug={slug} resource="systems" label="Sistema" value={draft.systemId} allLabel="Todos os sistemas" initialOptions={systems} onSelect={(id, item) => { if (item) setSystems(current => [...current.filter(system => system.id !== item.id), item]); setDraft(value => ({ ...value, systemId: id, environmentId: "" })); }} />
-      <label><span>Ambiente</span><select value={draft.environmentId} onChange={event => setDraft(value => ({ ...value, environmentId: event.target.value }))}><option value="">Todos os ambientes</option>{environments.map(environment => <option key={environment.id} value={environment.id}>{environment.name} · {environment.systemName}</option>)}</select></label>
+    <form className="issue-filters" aria-label="Issue filters" onSubmit={applyFilters}>
+      <div className="event-search-field"><Search size={17} aria-hidden="true" /><label><span>Search patterns</span><input value={draft.search} maxLength={200} placeholder="e.g. IllegalStateException" onChange={event => setDraft(value => ({ ...value, search: event.target.value }))} /></label></div>
+      <label><span>Status</span><select value={draft.status} onChange={event => setDraft(value => ({ ...value, status: event.target.value as Filters["status"] }))}><option value="">All states</option>{Object.entries(issueStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <div className="event-filter-actions"><button className="primary-button" type="submit"><Filter size={16} /> Apply Filters</button><button className="text-action" type="button" onClick={resetFilters}>Clear</button></div>
+      <details className="issue-more-filters"><summary>System and environment{(draft.systemId || draft.environmentId) && ` (${[draft.systemId, draft.environmentId].filter(Boolean).length})`}</summary><div>
+      <RemoteInventorySelect<SystemItem> slug={slug} resource="systems" label="System" value={draft.systemId} allLabel="All systems" initialOptions={systems} onSelect={(id, item) => { if (item) setSystems(current => [...current.filter(system => system.id !== item.id), item]); setDraft(value => ({ ...value, systemId: id, environmentId: "" })); }} />
+      <label><span>Environment</span><select value={draft.environmentId} onChange={event => setDraft(value => ({ ...value, environmentId: event.target.value }))}><option value="">All environments</option>{environments.map(environment => <option key={environment.id} value={environment.id}>{environment.name} · {environment.systemName}</option>)}</select></label>
       </div></details>
     </form>
-    {tags.length>0 && <div className="applied-tags" role="group" aria-label="Filtros aplicados">
-      {tags.map(([name,patch],i)=><button key={i} type="button" aria-label={"Remover filtro "+name}
+    {tags.length>0 && <div className="applied-tags" role="group" aria-label="Filters applied">
+      {tags.map(([name,patch],i)=><button key={i} type="button" aria-label={"Remove filter "+name}
         onClick={()=>{setLoading(true);setError("");replaceUrl({...applied,...patch},0,null);}}>{name}<X size={14}/></button>)}
     </div>}
 
 
     {notice && <p className="success-message" role="status"><CheckCircle2 size={16}/>{notice}</p>}
-    {error && <p className="form-error" role="alert">{error} <button type="button" onClick={() => { setLoading(true); setError(""); setContextKey(value => value + 1); setRefreshKey(value => value + 1); }}>Tentar novamente</button></p>}
+    {error && <p className="form-error" role="alert">{error} <button type="button" onClick={() => { setLoading(true); setError(""); setContextKey(value => value + 1); setRefreshKey(value => value + 1); }}>Try again</button></p>}
     {requestedIssueId && (focusLoading || focusError || focusedIssue?.id === requestedIssueId) && <section ref={focusRef} tabIndex={-1} className="issue-focus-panel" aria-labelledby="focused-issue-title">
-      <header><div><span>Evidência selecionada</span><strong id="focused-issue-title">{focusedIssue?.title ?? "Abrindo erro agrupado"}</strong></div><button className="icon-button" type="button" aria-label="Fechar evidência selecionada" onClick={() => replaceUrl(applied, page, null)}><X /></button></header>
-      {focusLoading && <div className="loading-state" aria-live="polite"><span /> Carregando evidência…</div>}
-      {focusError && <div className="dashboard-inline-state error-state" role="alert"><AlertTriangle/><div><strong>Erro selecionado indisponível</strong><p>{focusError}</p></div><button className="text-action" type="button" onClick={() => replaceUrl(applied, page, null)}>Fechar</button></div>}
-      {focusedIssue?.id === requestedIssueId && <><div className="issue-focus-body"><div><InvestigateLink slug={slug} systemId={focusedIssue.system.id} focus={focusedIssue.environment.id} at={focusedIssue.lastSeen} text="Investigar ocorrência"/><span className={`issue-status ${focusedIssue.status.toLowerCase()}`}>{issueStatusLabels[focusedIssue.status]}</span><p>{focusedIssue.mainFrame || "Frame principal não informado"}</p><small>{focusedIssue.system.name ?? focusedIssue.system.id} · {focusedIssue.environment.name ?? focusedIssue.environment.id}</small></div><dl><div><dt>Ocorrências</dt><dd>{focusedIssue.occurrences.toLocaleString("pt-BR")}</dd></div><div><dt>Com evento retido</dt><dd>{focusedIssue.retainedOccurrences.toLocaleString("pt-BR")}</dd></div><div><dt>Primeira ocorrência</dt><dd>{formatDate(focusedIssue.firstSeen)}</dd></div><div><dt>Última ocorrência</dt><dd>{formatDate(focusedIssue.lastSeen)}</dd></div></dl></div>{canOperate&&<form className="issue-state-action" onSubmit={changeStatus}><label><span>Novo estado</span><select value={statusDraft} onChange={event=>setStatusDraft(event.target.value as IssueStatus)}>{Object.entries(issueStatusLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><div><small>A alteração é auditada e só ocorre após confirmação.</small><button className="primary-button" disabled={savingId===focusedIssue.id||statusDraft===focusedIssue.status}>{savingId===focusedIssue.id?"Aplicando…":"Aplicar estado"}</button></div></form>}<section className="issue-occurrence-evidence" aria-labelledby="issue-occurrences-title"><header><div><h2 id="issue-occurrences-title">Ocorrências recentes</h2><p>Eventos retidos, do mais recente ao mais antigo.</p></div>{focusedEvidence&&<span>Consultado às {formatTime(focusedEvidence.generatedAt)}</span>}</header>{evidenceLoading&&<div className="loading-state" aria-live="polite"><span/>Carregando ocorrências…</div>}{evidenceError&&<div className="dashboard-inline-state warning-state" role="status"><AlertTriangle/><div><strong>Ocorrências indisponíveis</strong><p>{evidenceError} O agregado acima continua válido.</p></div></div>}{focusedEvidence&&!evidenceLoading&&<>{focusedEvidence.latestStackTrace&&<div className="issue-latest-stack"><h3>Stack mais recente</h3><pre>{focusedEvidence.latestStackTrace}</pre></div>}<div className="issue-occurrence-list">{focusedEvidence.occurrences.map(occurrence=><article key={occurrence.eventId}><div><span className={`event-level ${occurrence.level.toLowerCase()}`}>{occurrence.level}</span><time dateTime={occurrence.timestamp}>{formatDate(occurrence.timestamp)}</time></div><p>{occurrence.message}</p><small>{occurrence.exceptionType||occurrence.source||"Origem não informada"}{occurrence.host?` · ${occurrence.host}`:""}</small><button className="text-action" type="button" onClick={()=>copyEventId(occurrence.eventId)}><Clipboard size={15}/> Copiar ID do evento</button></article>)}{!focusedEvidence.occurrences.length&&<p className="evidence-empty">Nenhuma ocorrência retida foi localizada. O agregado pode estar aguardando reconciliação ou ter excedido a retenção.</p>}</div></>}</section></>}
+      <header><div><span>Selected evidence</span><strong id="focused-issue-title">{focusedIssue?.title ?? "Opening issue"}</strong></div><button className="icon-button" type="button" aria-label="Close selected evidence" onClick={() => replaceUrl(applied, page, null)}><X /></button></header>
+      {focusLoading && <div className="loading-state" aria-live="polite"><span /> Loading evidence…</div>}
+      {focusError && <div className="dashboard-inline-state error-state" role="alert"><AlertTriangle/><div><strong>Selected issue unavailable</strong><p>{focusError}</p></div><button className="text-action" type="button" onClick={() => replaceUrl(applied, page, null)}>Close</button></div>}
+      {focusedIssue?.id === requestedIssueId && <><div className="issue-focus-body"><div><InvestigateLink slug={slug} systemId={focusedIssue.system.id} focus={focusedIssue.environment.id} at={focusedIssue.lastSeen} text="Investigate occurrence"/><span className={`issue-status ${focusedIssue.status.toLowerCase()}`}>{issueStatusLabels[focusedIssue.status]}</span><p>{focusedIssue.mainFrame || "No primary stack frame"}</p><small>{focusedIssue.system.name ?? focusedIssue.system.id} · {focusedIssue.environment.name ?? focusedIssue.environment.id}</small></div><dl><div><dt>Events</dt><dd>{focusedIssue.occurrences.toLocaleString("en-US")}</dd></div><div><dt>With retained event</dt><dd>{focusedIssue.retainedOccurrences.toLocaleString("en-US")}</dd></div><div><dt>First occurrence</dt><dd>{formatDate(focusedIssue.firstSeen)}</dd></div><div><dt>Last occurrence</dt><dd>{formatDate(focusedIssue.lastSeen)}</dd></div></dl></div>{canOperate&&<form className="issue-state-action" onSubmit={changeStatus}><label><span>New status</span><select value={statusDraft} onChange={event=>setStatusDraft(event.target.value as IssueStatus)}>{Object.entries(issueStatusLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><div><small>The change is audited and only occurs after confirmation.</small><button className="primary-button" disabled={savingId===focusedIssue.id||statusDraft===focusedIssue.status}>{savingId===focusedIssue.id?"Applying…":"Apply status"}</button></div></form>}<section className="issue-occurrence-evidence" aria-labelledby="issue-occurrences-title"><header><div><h2 id="issue-occurrences-title">Recent occurrences</h2><p>Retained events, from the latest to the oldest.</p></div>{focusedEvidence&&<span>Query for {formatTime(focusedEvidence.generatedAt)}</span>}</header>{evidenceLoading&&<div className="loading-state" aria-live="polite"><span/>Loading occurrences…</div>}{evidenceError&&<div className="dashboard-inline-state warning-state" role="status"><AlertTriangle/><div><strong>Occurrences unavailable</strong><p>{evidenceError} The aggregate above remains valid.</p></div></div>}{focusedEvidence&&!evidenceLoading&&<>{focusedEvidence.latestStackTrace&&<div className="issue-latest-stack"><h3>Latest stack trace</h3><pre>{focusedEvidence.latestStackTrace}</pre></div>}<div className="issue-occurrence-list">{focusedEvidence.occurrences.map(occurrence=><article key={occurrence.eventId}><div><span className={`event-level ${occurrence.level.toLowerCase()}`}>{occurrence.level}</span><time dateTime={occurrence.timestamp}>{formatDate(occurrence.timestamp)}</time></div><p>{occurrence.message}</p><small>{occurrence.exceptionType||occurrence.source||"Unknown source"}{occurrence.host?` · ${occurrence.host}`:""}</small><button className="text-action" type="button" onClick={()=>copyEventId(occurrence.eventId)}><Clipboard size={15}/> Copy event ID</button></article>)}{!focusedEvidence.occurrences.length&&<p className="evidence-empty">No occurrences withheld were located. The aggregate may be awaiting reconciliation or have exceeded retention.</p>}</div></>}</section></>}
     </section>}
-    <section className="issue-ledger" aria-label="Padrões de erro">
-      <div className="issue-ledger-heading"><div><strong>Grupos de erros</strong><span>{result ? `${result.totalElements.toLocaleString("pt-BR")} ${result.totalElements === 1 ? "padrão" : "padrões"}` : "Consultando padrões"}</span></div><span aria-live="polite">{loading ? "Atualizando…" : "Ocorrências mais recentes primeiro"}</span></div>
-      {loading && <div className="loading-state" aria-live="polite"><span /> Consultando erros agrupados…</div>}
+    <section className="issue-ledger" aria-label="Error patterns">
+      <div className="issue-ledger-heading"><div><strong>Error groups</strong><span>{result ? `${result.totalElements.toLocaleString("en-US")} ${result.totalElements === 1 ? "pattern" : "patterns"}` : "Loading patterns"}</span></div><span aria-live="polite">{loading ? "Updating…" : "Most recent first"}</span></div>
+      {loading && <div className="loading-state" aria-live="polite"><span /> Loading issues…</div>}
       {!loading && result && result.content.length > 0 && <div className="issue-list">{result.content.map(issue => <article className={`issue-row ${requestedIssueId===issue.id?"selected":""}`} key={issue.id}>
         <div className="issue-symbol" aria-hidden="true"><AlertTriangle /></div>
-        <div className="issue-identity"><div><span className={`issue-status ${issue.status.toLowerCase()}`}>{issueStatusLabels[issue.status]}</span></div><h2><button className="issue-open-button" type="button" onClick={() => replaceUrl(applied, page, issue.id)}>{issue.title}</button></h2><p>{issue.mainFrame || "Frame principal não informado"}</p><span>{issue.system.name ?? issue.system.id} · {issue.environment.name ?? issue.environment.id}</span></div>
-        <dl className="issue-numbers"><div><dt>Ocorrências</dt><dd>{issue.occurrences.toLocaleString("pt-BR")}</dd></div><div><dt>Com evento retido</dt><dd>{issue.retainedOccurrences.toLocaleString("pt-BR")}</dd></div></dl>
-        <dl className="issue-times"><div><dt>Primeira ocorrência</dt><dd><time dateTime={issue.firstSeen}>{formatDate(issue.firstSeen)}</time></dd></div><div><dt>Última ocorrência</dt><dd><time dateTime={issue.lastSeen}>{formatDate(issue.lastSeen)}</time></dd></div></dl>
-        {!canOperate && <span className="issue-readonly">Somente leitura</span>}
+        <div className="issue-identity"><div><span className={`issue-status ${issue.status.toLowerCase()}`}>{issueStatusLabels[issue.status]}</span></div><h2><button className="issue-open-button" type="button" onClick={() => replaceUrl(applied, page, issue.id)}>{issue.title}</button></h2><p>{issue.mainFrame || "No primary stack frame"}</p><span>{issue.system.name ?? issue.system.id} · {issue.environment.name ?? issue.environment.id}</span></div>
+        <dl className="issue-numbers"><div><dt>Events</dt><dd>{issue.occurrences.toLocaleString("en-US")}</dd></div><div><dt>With retained event</dt><dd>{issue.retainedOccurrences.toLocaleString("en-US")}</dd></div></dl>
+        <dl className="issue-times"><div><dt>First occurrence</dt><dd><time dateTime={issue.firstSeen}>{formatDate(issue.firstSeen)}</time></dd></div><div><dt>Last occurrence</dt><dd><time dateTime={issue.lastSeen}>{formatDate(issue.lastSeen)}</time></dd></div></dl>
+        {!canOperate && <span className="issue-readonly">Read only</span>}
       </article>)}</div>}
-      {!loading && result && result.content.length === 0 && <div className="event-empty"><AlertTriangle /><h2>Nenhum erro encontrado</h2><p>Altere os filtros ou consulte os eventos recebidos.</p></div>}
-      {!loading && result && (result.totalPages > 1 || page > 0) && <nav className="event-pagination" aria-label="Paginação de erros"><button type="button" className="secondary-button" disabled={page === 0} onClick={() => { const next=page-1;setLoading(true);setError("");replaceUrl(applied,next,requestedIssueId); }}><ChevronLeft size={16} /> Anterior</button><span>Página {page + 1} de {Math.max(result.totalPages, 1)}</span><button type="button" className="secondary-button" disabled={page + 1 >= result.totalPages} onClick={() => { const next=page+1;setLoading(true);setError("");replaceUrl(applied,next,requestedIssueId); }}>Próxima <ChevronRight size={16} /></button></nav>}
+      {!loading && result && result.content.length === 0 && <div className="event-empty"><AlertTriangle /><h2>No issues found</h2><p>Change the filters or see the events received.</p></div>}
+      {!loading && result && (result.totalPages > 1 || page > 0) && <nav className="event-pagination" aria-label="Issue pagination"><button type="button" className="secondary-button" disabled={page === 0} onClick={() => { const next=page-1;setLoading(true);setError("");replaceUrl(applied,next,requestedIssueId); }}><ChevronLeft size={16} /> Prev</button><span>Page {page + 1} of {Math.max(result.totalPages, 1)}</span><button type="button" className="secondary-button" disabled={page + 1 >= result.totalPages} onClick={() => { const next=page+1;setLoading(true);setError("");replaceUrl(applied,next,requestedIssueId); }}>Next <ChevronRight size={16} /></button></nav>}
     </section>
   </AppShell>;
 }
@@ -253,11 +253,11 @@ function issuePath(slug: string, filters: Filters, page: number) {
 }
 
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
+  return new Intl.DateTimeFormat("en-US", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
 }
 
 function formatTime(value: string) {
-  return new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+  return new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit" }).format(new Date(value));
 }
 
 function message(reason: unknown, fallback: string) {

@@ -121,78 +121,78 @@ export function AppShell({ children, platformAdmin = false, tenantSlug, counts, 
       const name=(link.querySelector("strong") ?? link.querySelector("span"))?.textContent?.trim();
       if (name && /^\/org\/[^/]+\/(servers|systems)\/(?!new$)[^/]+$/.test(link.pathname)) remember(name,link.pathname);
     }}>
-      <a className="skip-content" href="#main-content">Pular para o conteúdo</a>
-      <aside className="sidebar" aria-label="Navegação principal">
-        <Link href={homeHref} className="brand" aria-label="Monitor — início"><span className="brand-mark"><span /></span><span>Monitor</span></Link>
-        <nav aria-label="Navegação principal">
-          {(showConsolidated || tenantSlug) && group("Visão geral")}
-          {showConsolidated && <NavLink href="/dashboard" active={pathname === "/dashboard"} icon={LayoutDashboard} secondary={Boolean(tenantSlug)}>Visão consolidada</NavLink>}
-          {tenantSlug && <NavLink href={`/org/${tenantSlug}`} active={pathname === `/org/${tenantSlug}`} icon={Building2}>Visão da organização</NavLink>}
-          {tenantSlug && <NavLink href={`/org/${tenantSlug}/investigation`} active={pathname.endsWith("/investigation")} icon={Workflow} secondary>Investigação</NavLink>}
-          {tenantSlug && group("Investigar")}
-          {tenantSlug && <NavLink href={`/org/${tenantSlug}/operations`} active={pathname.endsWith("/operations") && (!operationTab || operationTab==="incidents")} icon={Siren} count={counts?.openIncidents}>Incidentes</NavLink>}
-          {tenantSlug && <NavLink href={`/org/${tenantSlug}/events`} active={pathname.endsWith("/events")} icon={Activity}>Eventos</NavLink>}
-          {tenantSlug && <NavLink href={`/org/${tenantSlug}/errors`} active={pathname.endsWith("/errors")} icon={Bug} count={counts?.openIssues} secondary>Erros agrupados</NavLink>}
-          {tenantSlug && group("Monitoramento")}
-          {tenantSlug && <NavLink href={`/org/${tenantSlug}/monitors`} active={pathname.endsWith("/monitors")} icon={HeartPulse} secondary>Monitores HTTP</NavLink>}
-          {tenantSlug && <NavLink href={`/org/${tenantSlug}/operations?tab=tcp`} active={operationTab==="tcp"} icon={Network} secondary>Monitores TCP</NavLink>}
+      <a className="skip-content" href="#main-content">Skip to content</a>
+      <aside className="sidebar" aria-label="Main navigation">
+        <Link href={homeHref} className="brand" aria-label="Monitor — Home"><span className="brand-mark"><span /></span><span>Monitor</span></Link>
+        <nav aria-label="Main navigation">
+          {(showConsolidated || tenantSlug) && group("Overview")}
+          {showConsolidated && <NavLink href="/dashboard" active={pathname === "/dashboard"} icon={LayoutDashboard} secondary={Boolean(tenantSlug)}>Fleet overview</NavLink>}
+          {tenantSlug && <NavLink href={`/org/${tenantSlug}`} active={pathname === `/org/${tenantSlug}`} icon={Building2}>Overview</NavLink>}
+          {tenantSlug && <NavLink href={`/org/${tenantSlug}/investigation`} active={pathname.endsWith("/investigation")} icon={Workflow} secondary>Investigation</NavLink>}
+          {tenantSlug && group("Investigate")}
+          {tenantSlug && <NavLink href={`/org/${tenantSlug}/operations`} active={pathname.endsWith("/operations") && (!operationTab || operationTab==="incidents")} icon={Siren} count={counts?.openIncidents}>Incidents</NavLink>}
+          {tenantSlug && <NavLink href={`/org/${tenantSlug}/events`} active={pathname.endsWith("/events")} icon={Activity}>Events</NavLink>}
+          {tenantSlug && <NavLink href={`/org/${tenantSlug}/errors`} active={pathname.endsWith("/errors")} icon={Bug} count={counts?.openIssues} secondary>Issues</NavLink>}
+          {tenantSlug && group("Monitoring")}
+          {tenantSlug && <NavLink href={`/org/${tenantSlug}/monitors`} active={pathname.endsWith("/monitors")} icon={HeartPulse} secondary>HTTP monitors</NavLink>}
+          {tenantSlug && <NavLink href={`/org/${tenantSlug}/operations?tab=tcp`} active={operationTab==="tcp"} icon={Network} secondary>TCP monitors</NavLink>}
           {tenantSlug && <NavLink href={`/org/${tenantSlug}/operations?tab=heartbeats`} active={operationTab==="heartbeats"} icon={Activity} secondary>Heartbeats</NavLink>}
-          {tenantSlug && <NavLink href={`/org/${tenantSlug}/operations?tab=alerts`} active={operationTab==="alerts"} icon={Bell} secondary>Alertas</NavLink>}
-          {tenantSlug && group("Inventário")}
-          {tenantSlug && <NavLink href={`/org/${tenantSlug}/systems`} active={pathname.includes("/systems")} icon={Boxes} secondary>Sistemas</NavLink>}
-          {tenantSlug && <NavLink href={`/org/${tenantSlug}/servers`} active={pathname.includes("/servers")} icon={Server} secondary>Servidores</NavLink>}
-          {tenantSlug && <NavLink href={`/org/${tenantSlug}/agents`} active={pathname.includes("/agents")} icon={Download} secondary>Agentes</NavLink>}
-          {(effectivePlatformAdmin || showAdministration) && group("Administração")}
-          {effectivePlatformAdmin && <NavLink href="/platform" active={pathname === "/platform"} icon={ShieldCheck} secondary>Plataforma</NavLink>}
-          {showAdministration && <NavLink href="/settings" active={pathname === "/settings"} icon={Settings} secondary>Conta e sessões</NavLink>}
+          {tenantSlug && <NavLink href={`/org/${tenantSlug}/operations?tab=alerts`} active={operationTab==="alerts"} icon={Bell} secondary>Alerts</NavLink>}
+          {tenantSlug && group("Inventory")}
+          {tenantSlug && <NavLink href={`/org/${tenantSlug}/systems`} active={pathname.includes("/systems")} icon={Boxes} secondary>Systems</NavLink>}
+          {tenantSlug && <NavLink href={`/org/${tenantSlug}/servers`} active={pathname.includes("/servers")} icon={Server} secondary>Servers</NavLink>}
+          {tenantSlug && <NavLink href={`/org/${tenantSlug}/agents`} active={pathname.includes("/agents")} icon={Download} secondary>Agents</NavLink>}
+          {(effectivePlatformAdmin || showAdministration) && group("Administration")}
+          {effectivePlatformAdmin && <NavLink href="/platform" active={pathname === "/platform"} icon={ShieldCheck} secondary>Platform</NavLink>}
+          {showAdministration && <NavLink href="/settings" active={pathname === "/settings"} icon={Settings} secondary>Account & sessions</NavLink>}
         </nav>
         {tenantSlug && <div className="mobile-more" ref={mobileMoreRef}>
-          <button ref={mobileMoreButtonRef} type="button" aria-label={mobileMoreOpen ? "Fechar mais destinos" : "Abrir mais destinos"} aria-expanded={mobileMoreOpen} aria-controls="mobile-more-menu" onClick={() => setMobileMoreOpen(value => !value)}><Menu/><span>Mais</span></button>
-          {mobileMoreOpen && <nav id="mobile-more-menu" aria-label="Mais destinos">
-            <MobileMoreLink href={`/org/${tenantSlug}/investigation`} icon={Workflow} close={() => setMobileMoreOpen(false)}>Investigação</MobileMoreLink>
-            {showConsolidated && <MobileMoreLink href="/dashboard" icon={LayoutDashboard} close={() => setMobileMoreOpen(false)}>Visão consolidada</MobileMoreLink>}
-            <MobileMoreLink href={`/org/${tenantSlug}/systems`} icon={Boxes} close={() => setMobileMoreOpen(false)}>Sistemas</MobileMoreLink>
-            <MobileMoreLink href={`/org/${tenantSlug}/servers`} icon={Server} close={() => setMobileMoreOpen(false)}>Servidores</MobileMoreLink>
-            <MobileMoreLink href={`/org/${tenantSlug}/errors`} icon={Bug} close={() => setMobileMoreOpen(false)}>Erros agrupados</MobileMoreLink>
-            <MobileMoreLink href={`/org/${tenantSlug}/monitors`} icon={HeartPulse} close={() => setMobileMoreOpen(false)}>Monitores HTTP</MobileMoreLink>
-            <MobileMoreLink href={`/org/${tenantSlug}/operations?tab=tcp`} icon={Network} close={() => setMobileMoreOpen(false)}>Monitores TCP</MobileMoreLink>
+          <button ref={mobileMoreButtonRef} type="button" aria-label={mobileMoreOpen ? "Close more options" : "Open more options"} aria-expanded={mobileMoreOpen} aria-controls="mobile-more-menu" onClick={() => setMobileMoreOpen(value => !value)}><Menu/><span>More</span></button>
+          {mobileMoreOpen && <nav id="mobile-more-menu" aria-label="More options">
+            <MobileMoreLink href={`/org/${tenantSlug}/investigation`} icon={Workflow} close={() => setMobileMoreOpen(false)}>Investigation</MobileMoreLink>
+            {showConsolidated && <MobileMoreLink href="/dashboard" icon={LayoutDashboard} close={() => setMobileMoreOpen(false)}>Fleet overview</MobileMoreLink>}
+            <MobileMoreLink href={`/org/${tenantSlug}/systems`} icon={Boxes} close={() => setMobileMoreOpen(false)}>Systems</MobileMoreLink>
+            <MobileMoreLink href={`/org/${tenantSlug}/servers`} icon={Server} close={() => setMobileMoreOpen(false)}>Servers</MobileMoreLink>
+            <MobileMoreLink href={`/org/${tenantSlug}/errors`} icon={Bug} close={() => setMobileMoreOpen(false)}>Issues</MobileMoreLink>
+            <MobileMoreLink href={`/org/${tenantSlug}/monitors`} icon={HeartPulse} close={() => setMobileMoreOpen(false)}>HTTP monitors</MobileMoreLink>
+            <MobileMoreLink href={`/org/${tenantSlug}/operations?tab=tcp`} icon={Network} close={() => setMobileMoreOpen(false)}>TCP monitors</MobileMoreLink>
             <MobileMoreLink href={`/org/${tenantSlug}/operations?tab=heartbeats`} icon={Activity} close={() => setMobileMoreOpen(false)}>Heartbeats</MobileMoreLink>
-            <MobileMoreLink href={`/org/${tenantSlug}/operations?tab=alerts`} icon={Bell} close={() => setMobileMoreOpen(false)}>Alertas</MobileMoreLink>
-            <MobileMoreLink href={`/org/${tenantSlug}/agents`} icon={Download} close={() => setMobileMoreOpen(false)}>Agentes</MobileMoreLink>
-            {effectivePlatformAdmin && <MobileMoreLink href="/platform" icon={ShieldCheck} close={() => setMobileMoreOpen(false)}>Plataforma</MobileMoreLink>}
-            {showAdministration && <MobileMoreLink href="/settings" icon={Settings} close={() => setMobileMoreOpen(false)}>Conta e sessões</MobileMoreLink>}
+            <MobileMoreLink href={`/org/${tenantSlug}/operations?tab=alerts`} icon={Bell} close={() => setMobileMoreOpen(false)}>Alerts</MobileMoreLink>
+            <MobileMoreLink href={`/org/${tenantSlug}/agents`} icon={Download} close={() => setMobileMoreOpen(false)}>Agents</MobileMoreLink>
+            {effectivePlatformAdmin && <MobileMoreLink href="/platform" icon={ShieldCheck} close={() => setMobileMoreOpen(false)}>Platform</MobileMoreLink>}
+            {showAdministration && <MobileMoreLink href="/settings" icon={Settings} close={() => setMobileMoreOpen(false)}>Account & sessions</MobileMoreLink>}
           </nav>}
         </div>}
-        <button className="nav-link logout mobile-secondary" onClick={logout}><LogOut size={18} /> Sair</button>
+        <button className="nav-link logout mobile-secondary" onClick={logout}><LogOut size={18} /> Sign out</button>
       </aside>
       <div className="workspace">
         <header className="workspace-header">
-          <button type="button" className="rail-toggle" aria-label={rail?"Expandir navegação":"Recolher navegação"} aria-pressed={rail} onClick={()=>{setRail(!rail);savePreference("rail",rail?"off":"on")}}><PanelLeft/></button>
+          <button type="button" className="rail-toggle" aria-label={rail?"Expand Navigation":"Collapse Navigation"} aria-pressed={rail} onClick={()=>{setRail(!rail);savePreference("rail",rail?"off":"on")}}><PanelLeft/></button>
           <label className="organization-switcher">
-            <span className="visually-hidden">Organização</span>
-            <select aria-label="Selecionar organização" value={organizationValue} disabled={sessionStatus === "loading" || organizations.length === 0} onChange={event => changeOrganization(event.target.value)}>
-              {showConsolidated && <option value="__all">Todas as organizações</option>}
-              {!organizations.length && <option value="__none">{sessionStatus === "loading" ? "Carregando organizações…" : sessionStatus === "error" ? "Organizações indisponíveis" : "Nenhuma organização vinculada"}</option>}
-              {tenantSlug && !organizationOptions.some(org => org.slug === tenantSlug) && <option value={tenantSlug}>Carregando organização…</option>}
+            <span className="visually-hidden">Organization</span>
+            <select aria-label="Select organization" value={organizationValue} disabled={sessionStatus === "loading" || organizations.length === 0} onChange={event => changeOrganization(event.target.value)}>
+              {showConsolidated && <option value="__all">All organizations</option>}
+              {!organizations.length && <option value="__none">{sessionStatus === "loading" ? "Loading organizations…" : sessionStatus === "error" ? "Organizations unavailable" : "No linked organizations"}</option>}
+              {tenantSlug && !organizationOptions.some(org => org.slug === tenantSlug) && <option value={tenantSlug}>Loading organization…</option>}
               {organizationOptions.map(org => <option value={org.slug} key={org.id}>{org.displayName}</option>)}
             </select>
           </label>
           <div className="workspace-header-tools" ref={headerToolsRef}>
             <div className="workspace-header-popover">
-              <button ref={helpButtonRef} className="workspace-header-icon" type="button" aria-label="Ajuda" aria-haspopup="dialog" aria-controls="header-help" aria-expanded={headerPanel === "help"} onClick={() => setHeaderPanel(current => current === "help" ? null : "help")}><CircleHelp /></button>
-              {headerPanel === "help" && <div ref={helpPanelRef} className="workspace-header-menu" id="header-help" role="dialog" aria-label="Ajuda"><strong>{routeContext.helpTitle}</strong><span>{routeContext.helpText}</span><Link href={routeContext.helpHref} onClick={() => setHeaderPanel(null)}>{routeContext.helpAction}</Link></div>}
+              <button ref={helpButtonRef} className="workspace-header-icon" type="button" aria-label="Help" aria-haspopup="dialog" aria-controls="header-help" aria-expanded={headerPanel === "help"} onClick={() => setHeaderPanel(current => current === "help" ? null : "help")}><CircleHelp /></button>
+              {headerPanel === "help" && <div ref={helpPanelRef} className="workspace-header-menu" id="header-help" role="dialog" aria-label="Help"><strong>{routeContext.helpTitle}</strong><span>{routeContext.helpText}</span><Link href={routeContext.helpHref} onClick={() => setHeaderPanel(null)}>{routeContext.helpAction}</Link></div>}
             </div>
-            {tenantSlug&&!pathname.endsWith("/investigation")&&<Link className="replay-shortcut" href={`/org/${tenantSlug}/investigation`}><Workflow/>Investigar</Link>}
+            {tenantSlug&&!pathname.endsWith("/investigation")&&<Link className="replay-shortcut" href={`/org/${tenantSlug}/investigation`}><Workflow/>Investigate</Link>}
             <QuickFind slug={tenantSlug} key={tenantSlug}/>
             <span className="workspace-header-divider" aria-hidden="true" />
             <div className="workspace-header-popover">
-              <button ref={accountButtonRef} className="workspace-user" type="button" aria-label="Abrir menu da conta" aria-haspopup="dialog" aria-controls="header-account" aria-expanded={headerPanel === "account"} onClick={() => setHeaderPanel(current => current === "account" ? null : "account")}>
-                <strong>{profileName || (sessionStatus === "error" ? "Conta indisponível" : "Carregando conta…")}</strong>
+              <button ref={accountButtonRef} className="workspace-user" type="button" aria-label="Open account menu" aria-haspopup="dialog" aria-controls="header-account" aria-expanded={headerPanel === "account"} onClick={() => setHeaderPanel(current => current === "account" ? null : "account")}>
+                <strong>{profileName || (sessionStatus === "error" ? "Account not available" : "Loading account…")}</strong>
                 <span className="workspace-user-avatar" aria-hidden="true"><UserRound /></span>
               </button>
-              {headerPanel === "account" && <div ref={accountPanelRef} className="workspace-header-menu account-menu" id="header-account" role="dialog" aria-label="Conta"><strong>{profileName || (sessionStatus === "error" ? "Conta indisponível" : "Carregando conta…")}</strong><span>{showAdministration ? "Preferências, acessos e sessão atual." : "Sessão atual e saída segura."}</span>{tenantSlug && <Link href={`/org/${tenantSlug}/agents`} onClick={() => setHeaderPanel(null)}><Download /> Agentes e instalação</Link>}{showAdministration && <Link href="/settings" onClick={() => setHeaderPanel(null)}><Settings /> Conta e sessões</Link>}{effectivePlatformAdmin && <Link href="/platform" onClick={() => setHeaderPanel(null)}><ShieldCheck /> Plataforma</Link>}<button type="button" aria-pressed={dark} onClick={()=>togglePreference(true)}><Moon/>Tema escuro</button>
-              <button type="button" aria-pressed={dense} onClick={()=>togglePreference(false)}><Rows3/>Modo compacto</button>
-              <Link href="/account/password" onClick={() => setHeaderPanel(null)}>Alterar minha senha</Link><button type="button" onClick={logout}><LogOut /> Sair</button></div>}
+              {headerPanel === "account" && <div ref={accountPanelRef} className="workspace-header-menu account-menu" id="header-account" role="dialog" aria-label="Account"><strong>{profileName || (sessionStatus === "error" ? "Account not available" : "Loading account…")}</strong><span>{showAdministration ? "Preferences, access and current session." : "Current session and sign out."}</span>{tenantSlug && <Link href={`/org/${tenantSlug}/agents`} onClick={() => setHeaderPanel(null)}><Download /> Agents and installation</Link>}{showAdministration && <Link href="/settings" onClick={() => setHeaderPanel(null)}><Settings /> Account & sessions</Link>}{effectivePlatformAdmin && <Link href="/platform" onClick={() => setHeaderPanel(null)}><ShieldCheck /> Platform</Link>}<button type="button" aria-pressed={dark} onClick={()=>togglePreference(true)}><Moon/>Dark theme</button>
+              <button type="button" aria-pressed={dense} onClick={()=>togglePreference(false)}><Rows3/>Compact mode</button>
+              <Link href="/account/password" onClick={() => setHeaderPanel(null)}>Change my password</Link><button type="button" onClick={logout}><LogOut /> Sign out</button></div>}
             </div>
           </div>
         </header>
@@ -203,7 +203,7 @@ export function AppShell({ children, platformAdmin = false, tenantSlug, counts, 
 }
 
 function NavLink({ href, active, icon: Icon, secondary = false, count, children }: { count?:number; href: string; active: boolean; icon: typeof LayoutDashboard; secondary?: boolean; children: React.ReactNode }) {
-  return <Link href={href} aria-label={href.includes("?tab=") ? "Abrir "+children : String(children)} className={`nav-link ${secondary ? "mobile-secondary " : ""}${active ? "active" : ""}`} aria-current={active ? "page" : undefined} title={String(children)}><Icon size={18} /><span className="nav-label">{children}</span><span className="short-nav-label" aria-hidden="true">{children === "Visão consolidada" ? "Geral" : children === "Visão da organização" ? "Resumo" : children}</span>{count !== undefined && count > 0 && <b className="nav-count">{count}</b>}</Link>;
+  return <Link href={href} aria-label={href.includes("?tab=") ? "Open "+children : String(children)} className={`nav-link ${secondary ? "mobile-secondary " : ""}${active ? "active" : ""}`} aria-current={active ? "page" : undefined} title={String(children)}><Icon size={18} /><span className="nav-label">{children}</span><span className="short-nav-label" aria-hidden="true">{children === "Fleet overview" ? "General" : children === "Overview" ? "Summary" : children}</span>{count !== undefined && count > 0 && <b className="nav-count">{count}</b>}</Link>;
 }
 
 function MobileMoreLink({ href, icon: Icon, close, children }: { href: string; icon: typeof LayoutDashboard; close: () => void; children: React.ReactNode }) {

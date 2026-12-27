@@ -57,7 +57,7 @@ class InventoryServiceTests {
                 new InventoryService.SystemInput("Orders API", "Orders-API", "Core orders",
                         SystemCriticality.HIGH, SystemKind.API, "Commerce", "https://git.example/orders",
                         "https://orders.example", "Java 21", Set.of("orders", "critical")),
-                new InventoryService.EnvironmentInput("Produção", EnvironmentType.PRODUCTION, true,
+                new InventoryService.EnvironmentInput("Production", EnvironmentType.PRODUCTION, true,
                         "https://orders.example", "sa-east-1", "America/Sao_Paulo",
                         new BigDecimal("99.90"), "Ambiente principal"));
 
@@ -68,7 +68,7 @@ class InventoryServiceTests {
         assertThat(created.system().getTags()).containsExactlyInAnyOrder("orders", "critical");
         assertThat(created.production().getOrganizationId()).isEqualTo(organizationId);
         assertThat(created.production().getSystemId()).isEqualTo(created.system().getId());
-        assertThat(created.production().getName()).isEqualTo("Produção");
+        assertThat(created.production().getName()).isEqualTo("Production");
         assertThat(created.production().getType()).isEqualTo(EnvironmentType.PRODUCTION);
         assertThat(created.production().getBaseUrl()).isEqualTo("https://orders.example");
         assertThat(created.production().getExpectedAvailability()).isEqualByComparingTo("99.90");

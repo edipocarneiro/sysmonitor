@@ -7,17 +7,17 @@ import { formatCount } from "@/lib/format";
 import type { AlertChannel, Notification } from "@/lib/operations";
 
 const providers = { TELEGRAM: "Telegram", EMAIL: "E-mail", WEBHOOK: "Webhook", CALLMEBOT: "WhatsApp · CallMeBot" };
-const statuses = { DELIVERED: "Entregue", DEAD_LETTER: "Falhou", PENDING: "Na fila", RETRY: "Aguardando nova tentativa", SUPPRESSED: "Envio suprimido" };
-const kinds = { TRIGGER: "Alerta", RECOVERY: "Recuperação", TEST: "Teste" };
-const day = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", year: "numeric" });
-const time = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const statuses = { DELIVERED: "Delivered", DEAD_LETTER: "Failed", PENDING: "Queued", RETRY: "Waiting to retry", SUPPRESSED: "Delivery suppressed" };
+const kinds = { TRIGGER: "Alert", RECOVERY: "Recovery", TEST: "Test" };
+const day = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long", year: "numeric" });
+const time = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit" });
 
 function eventText(item: Notification) {
   let title = item.title.replace(/^\[Monitor\]\s*/i, "");
-  if (item.kind === "RECOVERY" && /^Resolvido:\s*/i.test(title)) return { title: title.replace(/^Resolvido:\s*/i, ""), detail: "Encerrado por um operador", manual: true };
-  if (item.kind === "RECOVERY") title = title.replace(/^Recuperado:\s*/i, "");
-  if (item.kind !== "TEST" && /^Heartbeat ausente:\s*\S/i.test(title)) {
-    return { title: title.replace(/^Heartbeat ausente:\s*/i, ""), detail: item.kind === "RECOVERY" ? "Sinal de heartbeat restabelecido" : "Sinal de heartbeat ausente" };
+  if (item.kind === "RECOVERY" && /^(?:Resolved|Resolvido):\s*/i.test(title)) return { title: title.replace(/^(?:Resolved|Resolvido):\s*/i, ""), detail: "Closed by an operator", manual: true };
+  if (item.kind === "RECOVERY") title = title.replace(/^(?:Recovered|Recuperado):\s*/i, "");
+  if (item.kind !== "TEST" && /^(?:Missing heartbeat|Heartbeat ausente):\s*\S/i.test(title)) {
+    return { title: title.replace(/^(?:Missing heartbeat|Heartbeat ausente):\s*/i, ""), detail: item.kind === "RECOVERY" ? "Heartbeat restored" : "Missing heartbeat signal" };
   }
   return { title, detail: "" };
 }
@@ -64,28 +64,28 @@ export function DeliveryHistory({ slug, channels, revision }: { slug: string; ch
     if (rows) rows.push(item); else groups.set(date, [item]);
   }
   return <section className="dispatch-history" aria-labelledby="dispatch-title">
-    <header className="dispatch-heading"><div><h3 id="dispatch-title">Histórico de entregas</h3>
-      <p aria-live="polite">{read.data ? formatCount(read.data.totalElements, "notificação", "notificações") : read.loading ? "Consultando histórico…" : "Consulta indisponível"}</p></div>
-      <label>Resultado do envio<select value={filter} onChange={event => update({ result: event.target.value })}>
-        <option value="ALL">Todos os resultados</option>{Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+    <header className="dispatch-heading"><div><h3 id="dispatch-title">Delivery history</h3>
+      <p aria-live="polite">{read.data ? formatCount(read.data.totalElements, "notification", "notifications") : read.loading ? "Loading history…" : "History unavailable"}</p></div>
+      <label>Delivery result<select value={filter} onChange={event => update({ result: event.target.value })}>
+        <option value="ALL">All results</option>{Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select></label>
     </header>
-    <details className="dispatch-filters" open={destination || from || to ? true : undefined}><summary>Destino e período</summary>
-      <form key={[destination,from,to].join("|")} onSubmit={apply}><label>Nome do canal<input name="destination" list="delivery-destinations" maxLength={160} defaultValue={destination}/></label>
+    <details className="dispatch-filters" open={destination || from || to ? true : undefined}><summary>Destination and period</summary>
+      <form key={[destination,from,to].join("|")} onSubmit={apply}><label>Channel Name<input name="destination" list="delivery-destinations" maxLength={160} defaultValue={destination}/></label>
         <datalist id="delivery-destinations">{channels.map(channel => <option key={channel.id} value={channel.name}/>)}</datalist>
-        <label>De<input name="from" type="date" defaultValue={from}/></label><label>Até<input name="to" type="date" defaultValue={to}/></label>
-        <button className="secondary-button">Aplicar filtros</button></form></details>
-    {read.error && <div className="read-state" role="alert"><strong>Histórico de entregas indisponível</strong><span>{read.error}</span><button className="secondary-button" onClick={read.retry}>Tentar novamente</button></div>}
-    {read.data && !visible.length && <div className="dispatch-empty"><Mail/><strong>{filter !== "ALL" || from || to || destination ? "Nenhuma entrega com esse resultado" : "Nenhuma notificação registrada"}</strong>
-      <button type="button" className="text-action" onClick={() => update({ result: "", from: "", to: "", destination: "" })}>Ver todos os resultados</button></div>}
-    {visible.length > 0 && <div className="dispatch-columns" aria-hidden="true"><span>Hora</span><span>Ocorrência</span><span>Destino</span><span>Envio</span></div>}
+        <label>From<input name="from" type="date" defaultValue={from}/></label><label>Until<input name="to" type="date" defaultValue={to}/></label>
+        <button className="secondary-button">Apply Filters</button></form></details>
+    {read.error && <div className="read-state" role="alert"><strong>Unavailable delivery history</strong><span>{read.error}</span><button className="secondary-button" onClick={read.retry}>Try again</button></div>}
+    {read.data && !visible.length && <div className="dispatch-empty"><Mail/><strong>{filter !== "ALL" || from || to || destination ? "No delivery with this result" : "No notifications recorded"}</strong>
+      <button type="button" className="text-action" onClick={() => update({ result: "", from: "", to: "", destination: "" })}>See all results</button></div>}
+    {visible.length > 0 && <div className="dispatch-columns" aria-hidden="true"><span>Time</span><span>Occurrence</span><span>Destination</span><span>Delivery</span></div>}
     {Array.from(groups, ([date, rows]) => <section className="dispatch-day" key={date} aria-label={date}>
       <h4>{date}</h4><ul>{rows.map(item => <Delivery key={item.id} item={item} slug={slug}/>)}</ul>
     </section>)}
-    {read.data && (page > 0 || read.data.totalPages > 1) && <nav className="pagination" aria-label="Páginas de entregas">
-      <button className="secondary-button" disabled={!page} onClick={() => update({}, page - 1)}>Anterior</button>
-      <span>Página {page + 1} de {Math.max(1, read.data.totalPages)}</span>
-      <button className="secondary-button" disabled={page + 1 >= read.data.totalPages} onClick={() => update({}, page + 1)}>Próxima</button>
+    {read.data && (page > 0 || read.data.totalPages > 1) && <nav className="pagination" aria-label="Delivery pagination">
+      <button className="secondary-button" disabled={!page} onClick={() => update({}, page - 1)}>Prev</button>
+      <span>Page {page + 1} of {Math.max(1, read.data.totalPages)}</span>
+      <button className="secondary-button" disabled={page + 1 >= read.data.totalPages} onClick={() => update({}, page + 1)}>Next</button>
     </nav>}
   </section>;
 }
@@ -94,17 +94,17 @@ function Delivery({ item, slug }: { item: Notification; slug: string }) {
   const { title, detail, manual } = eventText(item);
   const StatusIcon = item.status === "DELIVERED" ? Check : item.status === "DEAD_LETTER" ? CircleAlert : Clock3;
   return <li><details className="dispatch-item"><summary>
-    <time dateTime={item.createdAt} aria-label={`Criada às ${time.format(new Date(item.createdAt))}`}>{time.format(new Date(item.createdAt))}</time>
-    <span className="dispatch-event"><span className={`dispatch-kind ${item.kind.toLowerCase()}`}>{manual ? "Encerramento manual" : kinds[item.kind]}</span>
+    <time dateTime={item.createdAt} aria-label={`Created at ${time.format(new Date(item.createdAt))}`}>{time.format(new Date(item.createdAt))}</time>
+    <span className="dispatch-event"><span className={`dispatch-kind ${item.kind.toLowerCase()}`}>{manual ? "Manual closure" : kinds[item.kind]}</span>
       <strong>{title}</strong>{detail && <small>{detail}</small>}{item.resourceName && <small>{item.resourceName}</small>}</span>
-    <span className="dispatch-destination"><span><Send/>{providers[item.deliveryProvider]}</span><strong>{item.channelName || "Canal sem nome"}</strong></span>
+    <span className="dispatch-destination"><span><Send/>{providers[item.deliveryProvider]}</span><strong>{item.channelName || "Unnamed channel"}</strong></span>
     <span className={`dispatch-result ${item.status.toLowerCase()}`}><StatusIcon/>{statuses[item.status]}</span><ChevronDown className="dispatch-chevron"/>
   </summary><div className="dispatch-details">
-    <div><BellRing/><span><b>Mensagem registrada</b>{item.title}</span></div>
-    <dl><div><dt>Tentativas de envio</dt><dd>{item.attempts}</dd></div>
-      {item.deliveredAt && <div><dt>Entregue em</dt><dd>{new Date(item.deliveredAt).toLocaleString("pt-BR")}</dd></div>}
-      {item.lastError && <div><dt>Último erro de envio</dt><dd>{item.lastError}</dd></div>}
+    <div><BellRing/><span><b>Recorded message</b>{item.title}</span></div>
+    <dl><div><dt>Delivery attempts</dt><dd>{item.attempts}</dd></div>
+      {item.deliveredAt && <div><dt>Delivered at</dt><dd>{new Date(item.deliveredAt).toLocaleString("en-US")}</dd></div>}
+      {item.lastError && <div><dt>Last delivery error</dt><dd>{item.lastError}</dd></div>}
     </dl>
-    {item.incidentId && <Link href={`/org/${encodeURIComponent(slug)}/operations?tab=incidents&incident=${encodeURIComponent(item.incidentId)}`}>Ver incidente</Link>}
+    {item.incidentId && <Link href={`/org/${encodeURIComponent(slug)}/operations?tab=incidents&incident=${encodeURIComponent(item.incidentId)}`}>View incident</Link>}
   </div></details></li>;
 }

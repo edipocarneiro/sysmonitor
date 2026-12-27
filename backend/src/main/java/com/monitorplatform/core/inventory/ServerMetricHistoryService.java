@@ -105,7 +105,7 @@ public class ServerMetricHistoryService {
     private RetryableApiException unavailable() {
         return new RetryableApiException(HttpStatus.SERVICE_UNAVAILABLE,
                 "server_metric_history_unavailable",
-                "O histórico de métricas está temporariamente indisponível.", 5);
+                "Metric history is temporarily unavailable.", 5);
     }
 
     private String database() {
@@ -138,7 +138,7 @@ public class ServerMetricHistoryService {
                 if (period.value.equals(value)) return period;
             }
             throw new ApiException(HttpStatus.BAD_REQUEST, "server_metric_period_invalid",
-                    "O período deve ser 24h, 7d ou 30d.");
+                    "The period should be 24h, 7d or 30d.");
         }
     }
 

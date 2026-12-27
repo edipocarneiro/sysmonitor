@@ -7,7 +7,7 @@ describe("inferAgentPlatform", () => {
     ["Microsoft Windows Server 2022", "windows"],
     ["Ubuntu Server", "linux"],
     ["Rocky Linux 9", "linux"],
-    ["Outro", null],
+    ["Other", null],
     [undefined, null],
   ])("maps %s to %s", (operatingSystem, expected) => {
     expect(inferAgentPlatform(operatingSystem)).toBe(expected);

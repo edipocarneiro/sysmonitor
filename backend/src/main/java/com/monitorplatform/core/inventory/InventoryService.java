@@ -49,7 +49,7 @@ public class InventoryService {
             EnvironmentInput productionInput) {
         String normalizedSlug = MonitoredSystem.normalizeSlug(input.slug());
         if (systems.existsByOrganizationIdAndSlug(organizationId, normalizedSlug)) {
-            throw conflict("system_slug_exists", "Já existe um sistema com este slug.");
+            throw conflict("system_slug_exists", "There's already a system with this slug.");
         }
         MonitoredSystem system = systems.save(new MonitoredSystem(organizationId, input.name(),
                 normalizedSlug, input.description(), input.criticality(), input.kind(),
@@ -78,7 +78,7 @@ public class InventoryService {
     public MonitoredSystem updateSystem(UUID organizationId, UUID systemId, SystemInput input) {
         MonitoredSystem system = requireSystem(organizationId, systemId);
         if (system.getStatus() == SystemStatus.ARCHIVED) {
-            throw conflict("system_archived", "O sistema arquivado não pode ser alterado.");
+            throw conflict("system_archived", "The archived system cannot be changed.");
         }
         system.update(input.name(), input.description(), input.criticality(), input.kind(),
                 input.ownerTeam(), input.repositoryUrl(), input.serviceUrl(), input.runtime(), input.tags());
@@ -103,7 +103,7 @@ public class InventoryService {
     public Environment createEnvironment(UUID organizationId, UUID systemId, EnvironmentInput input) {
         MonitoredSystem system = requireSystem(organizationId, systemId);
         if (system.getStatus() == SystemStatus.ARCHIVED) {
-            throw conflict("system_archived", "O sistema arquivado não aceita novos ambientes.");
+            throw conflict("system_archived", "The archived system does not accept new environments.");
         }
         return environments.save(new Environment(organizationId, systemId, input.name(), input.type(),
                 input.baseUrl(), input.region(), input.timezone(), input.expectedAvailability(), input.notes()));
@@ -166,7 +166,7 @@ public class InventoryService {
     public MonitoredServer archiveServer(UUID organizationId, UUID serverId) {
         MonitoredServer server = requireServer(organizationId, serverId);
         if (deployments.existsByOrganizationIdAndServerId(organizationId, serverId)) {
-            throw conflict("server_has_deployments", "Remova os vínculos de ambientes antes de arquivar o servidor.");
+            throw conflict("server_has_deployments", "Unlink environments before archiving the server.");
         }
         server.archive();
         return servers.save(server);
@@ -184,11 +184,11 @@ public class InventoryService {
         Environment environment = environments.findByIdAndOrganizationId(environmentId, organizationId)
                 .orElseThrow(this::environmentNotFound);
         if (!environment.isEnabled()) {
-            throw conflict("environment_disabled", "O ambiente desabilitado não aceita deployments.");
+            throw conflict("environment_disabled", "The disabled environment does not accept deployments.");
         }
         MonitoredServer server = requireServer(organizationId, input.serverId());
         if (server.getStatus() != ServerStatus.ACTIVE) {
-            throw conflict("server_unavailable", "O servidor precisa estar ativo.");
+            throw conflict("server_unavailable", "The server needs to be active.");
         }
         EnvironmentDeployment deployment = deployments
                 .findByOrganizationIdAndEnvironmentIdAndServerId(organizationId, environmentId, input.serverId())
@@ -208,7 +208,7 @@ public class InventoryService {
     @Transactional
     public void removeDeployment(UUID organizationId, UUID deploymentId) {
         EnvironmentDeployment deployment = deployments.findByIdAndOrganizationId(deploymentId, organizationId)
-                .orElseThrow(() -> notFound("deployment_not_found", "Deployment não encontrado."));
+                .orElseThrow(() -> notFound("deployment_not_found", "Deployment not found."));
         deployments.delete(deployment);
     }
 
@@ -235,7 +235,7 @@ public class InventoryService {
         requireEnabledEnvironment(organizationId, environmentId);
         IntegrationApiKey key = requireKey(organizationId, environmentId, keyId);
         if (key.getRevokedAt() != null) {
-            throw conflict("api_key_revoked", "A chave revogada não pode ser regenerada.");
+            throw conflict("api_key_revoked", "The revoked key cannot be regenerated.");
         }
         String secret = generateSecret(organizationId);
         key.rotate(prefix(secret), tokens.hash(secret));
@@ -252,31 +252,31 @@ public class InventoryService {
     @Transactional(readOnly = true)
     public MonitoredSystem requireSystem(UUID organizationId, UUID systemId) {
         return systems.findByIdAndOrganizationId(systemId, organizationId)
-                .orElseThrow(() -> notFound("system_not_found", "Sistema não encontrado."));
+                .orElseThrow(() -> notFound("system_not_found", "System not found."));
     }
     @Transactional(readOnly = true)
     public MonitoredServer requireServer(UUID organizationId, UUID serverId) {
         return servers.findByIdAndOrganizationId(serverId, organizationId)
-                .orElseThrow(() -> notFound("server_not_found", "Servidor não encontrado."));
+                .orElseThrow(() -> notFound("server_not_found", "Server not found."));
     }
     private Environment requireEnabledEnvironment(UUID organizationId, UUID environmentId) {
         Environment environment = environments.findByIdAndOrganizationId(environmentId, organizationId)
                 .orElseThrow(this::environmentNotFound);
         if (!environment.isEnabled()) {
-            throw conflict("environment_disabled", "O ambiente está desabilitado.");
+            throw conflict("environment_disabled", "The environment is disabled.");
         }
         return environment;
     }
     private IntegrationApiKey requireKey(UUID organizationId, UUID environmentId, UUID keyId) {
         return keys.findByIdAndOrganizationIdAndEnvironmentId(keyId, organizationId, environmentId)
-                .orElseThrow(() -> notFound("api_key_not_found", "Chave não encontrada."));
+                .orElseThrow(() -> notFound("api_key_not_found", "Key not found."));
     }
     private String generateSecret(UUID organizationId) {
         return "mon_" + organizationId + "." + tokens.generate();
     }
     private String prefix(String secret) { return secret.substring(0, Math.min(16, secret.length())); }
     private ApiException environmentNotFound() {
-        return notFound("environment_not_found", "Ambiente não encontrado.");
+        return notFound("environment_not_found", "Environment not found.");
     }
     private ApiException notFound(String code, String message) {
         return new ApiException(HttpStatus.NOT_FOUND, code, message);

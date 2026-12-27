@@ -34,7 +34,7 @@ public class TcpMonitorService {
     @Transactional(readOnly = true)
     public PageResult list(UUID organizationId, UUID systemId, MonitorState state, int page, int size) {
         if (systemId != null) systems.findByIdAndOrganizationId(systemId, organizationId).orElseThrow(() ->
-                new ApiException(HttpStatus.NOT_FOUND, "system_not_found", "Sistema não encontrado."));
+                new ApiException(HttpStatus.NOT_FOUND, "system_not_found", "System not found."));
         String systemClause = systemId == null ? "" : " AND system_id=?";
         String stateClause = state == null ? "" : " AND state=?";
         List<Object> arguments = new ArrayList<>(List.of(organizationId));
@@ -74,7 +74,7 @@ public class TcpMonitorService {
         View current = detail(organizationId, id);
         if (!current.systemId().equals(input.systemId()) || !current.environmentId().equals(input.environmentId())) {
             throw new ApiException(HttpStatus.CONFLICT, "monitor_scope_immutable",
-                    "Sistema e ambiente do monitor não podem ser alterados.");
+                    "Monitor system and environment cannot be altered.");
         }
         String host = validate(input);
         int changed = jdbc.update("""
@@ -125,22 +125,22 @@ public class TcpMonitorService {
     }
 
     private String validate(Input input) {
-        if (input.name() == null || input.name().isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_monitor_name", "Informe o nome do monitor.");
+        if (input.name() == null || input.name().isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_monitor_name", "Enter the monitor name.");
         if (input.port() < 1 || input.port() > 65535 || input.intervalSeconds() < 30
                 || input.timeoutMs() < 100 || input.timeoutMs() > 10000
                 || input.timeoutMs() >= input.intervalSeconds() * 1000) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_tcp_monitor", "Porta, intervalo ou timeout inválido.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_tcp_monitor", "Invalid port, interval or timeout.");
         }
         return networkPolicy.validateHost(input.host());
     }
 
     private void validateOwnership(UUID organizationId, UUID systemId, UUID environmentId) {
         MonitoredSystem system = systems.findByIdAndOrganizationId(systemId, organizationId).orElseThrow(() ->
-                new ApiException(HttpStatus.NOT_FOUND, "system_not_found", "Sistema não encontrado."));
+                new ApiException(HttpStatus.NOT_FOUND, "system_not_found", "System not found."));
         Environment environment = environments.findByIdAndOrganizationIdAndSystemId(environmentId, organizationId, systemId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "environment_not_found", "Ambiente não encontrado."));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "environment_not_found", "Environment not found."));
         if (system.getStatus() == SystemStatus.ARCHIVED || !environment.isEnabled()) throw new ApiException(
-                HttpStatus.CONFLICT, "monitor_scope_inactive", "Use um sistema e ambiente ativos.");
+                HttpStatus.CONFLICT, "monitor_scope_inactive", "Use an active system and environment.");
     }
 
     private View view(ResultSet rs, int row) throws SQLException {
@@ -155,7 +155,7 @@ public class TcpMonitorService {
     }
     private Instant instant(ResultSet rs, String column) throws SQLException { var value = rs.getTimestamp(column); return value == null ? null : value.toInstant(); }
     private String truncate(String value) { return value == null ? null : value.substring(0, Math.min(500, value.length())); }
-    private ApiException notFound() { return new ApiException(HttpStatus.NOT_FOUND, "tcp_monitor_not_found", "Monitor TCP não encontrado."); }
+    private ApiException notFound() { return new ApiException(HttpStatus.NOT_FOUND, "tcp_monitor_not_found", "TCP monitor not found."); }
 
     public record Input(UUID systemId, UUID environmentId, String name, String host, int port,
             int intervalSeconds, int timeoutMs, boolean enabled) {}

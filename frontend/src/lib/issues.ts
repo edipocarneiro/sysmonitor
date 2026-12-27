@@ -43,7 +43,7 @@ export type IssueEvidence = {
 };
 
 export const issueStatusLabels: Record<IssueStatus, string> = {
-  OPEN: "Aberto",
-  RESOLVED: "Resolvido",
-  IGNORED: "Ignorado",
+  OPEN: "Open",
+  RESOLVED: "Resolved",
+  IGNORED: "Ignored",
 };

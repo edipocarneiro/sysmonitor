@@ -49,7 +49,7 @@ public class IssueService {
     @Transactional(readOnly = true)
     public IssuePage recentForSystem(UUID organizationId, UUID systemId, int size) {
         if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw badRequest("issue_page_size_invalid", "O tamanho da página deve estar entre 1 e 100.");
+            throw badRequest("issue_page_size_invalid", "Page size should be between 1 and 100.");
         }
         validateScope(organizationId, systemId, null);
         Page<Issue> result = issues.findByOrganizationIdAndSystemId(organizationId, systemId,
@@ -77,22 +77,22 @@ public class IssueService {
     private Issue require(UUID organizationId, UUID issueId) {
         return issues.findByIdAndOrganizationId(issueId, organizationId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND,
-                        "issue_not_found", "Erro agrupado não encontrado."));
+                        "issue_not_found", "Issue not found."));
     }
 
     private IssueFilter normalize(IssueFilter value) {
         int page = value.page() == null ? 0 : value.page();
         int size = value.size() == null ? 50 : value.size();
-        if (page < 0 || page > 100_000) throw badRequest("issue_page_invalid", "Página inválida.");
+        if (page < 0 || page > 100_000) throw badRequest("issue_page_invalid", "Invalid page.");
         if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw badRequest("issue_page_size_invalid", "O tamanho da página deve estar entre 1 e 100.");
+            throw badRequest("issue_page_size_invalid", "Page size should be between 1 and 100.");
         }
         String search = value.search();
         if (search != null) {
             search = search.trim();
             if (search.isEmpty()) search = null;
             else if (search.length() > 200) {
-                throw badRequest("issue_search_invalid", "A busca excede 200 caracteres.");
+                throw badRequest("issue_search_invalid", "Search exceeds 200 characters.");
             }
         }
         return new IssueFilter(value.systemId(), value.environmentId(), value.status(), search, page, size);
@@ -100,14 +100,14 @@ public class IssueService {
 
     private void validateScope(UUID organizationId, UUID systemId, UUID environmentId) {
         if (systemId != null && systems.findByIdAndOrganizationId(systemId, organizationId).isEmpty()) {
-            throw badRequest("issue_system_invalid", "Sistema inválido para esta organização.");
+            throw badRequest("issue_system_invalid", "Invalid system for this organization.");
         }
         if (environmentId != null) {
             Environment environment = environments.findByIdAndOrganizationId(environmentId, organizationId)
                     .orElseThrow(() -> badRequest("issue_environment_invalid",
-                            "Ambiente inválido para esta organização."));
+                            "Invalid environment for this organization."));
             if (systemId != null && !systemId.equals(environment.getSystemId())) {
-                throw badRequest("issue_environment_invalid", "O ambiente não pertence ao sistema informado.");
+                throw badRequest("issue_environment_invalid", "The environment does not belong to the informed system.");
             }
         }
     }

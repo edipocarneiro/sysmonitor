@@ -77,7 +77,7 @@ public class EventFingerprintService {
 
     private String title(String exceptionType, String message) {
         String value = exceptionType == null || exceptionType.isBlank() ? message : exceptionType;
-        String singleLine = SPACE.matcher(value == null ? "Erro sem título" : value.trim()).replaceAll(" ");
+        String singleLine = SPACE.matcher(value == null ? "Untitled error" : value.trim()).replaceAll(" ");
         return singleLine.length() <= 200 ? singleLine : singleLine.substring(0, 200);
     }
 

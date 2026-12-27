@@ -23,7 +23,7 @@ type Tenant = { role: TenantRole };
 type Me = { platformRole?: "PLATFORM_ADMIN" };
 type Coverage = DashboardSummary["organizations"][number]["signalCoverage"];
 
-const tabLabels: Record<Tab, string> = { incidents: "Incidentes", tcp: "TCP", heartbeats: "Heartbeats", alerts: "Alertas" };
+const tabLabels: Record<Tab, string> = { incidents: "Incidents", tcp: "TCP", heartbeats: "Heartbeats", alerts: "Alerts" };
 
 export default function OperationsPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -131,7 +131,7 @@ function OperationsWorkspace({ slug }: { slug: string }) {
     event.preventDefault();
     await submit(async data => {
       await apiFetch(`/api/v1/orgs/${slug}/monitors/tcp`, { method: "POST", body: JSON.stringify({ systemId: data.get("systemId"), environmentId: data.get("environmentId"), name: data.get("name"), host: data.get("host"), port: Number(data.get("port")), intervalSeconds: Number(data.get("interval")), timeoutMs: Number(data.get("timeout")), enabled: true }) });
-      setNotice("Monitor TCP criado; a primeira conexão já foi agendada.");
+      setNotice("TCP Monitor created; the first connection has already been scheduled.");
     }, event);
   }
 
@@ -140,7 +140,7 @@ function OperationsWorkspace({ slug }: { slug: string }) {
     await submit(async data => {
       const created = await apiFetch<{ monitor: HeartbeatMonitor; token: string; endpoint: string }>(`/api/v1/orgs/${slug}/monitors/heartbeats`, { method: "POST", body: JSON.stringify({ systemId: data.get("systemId"), environmentId: data.get("environmentId"), name: data.get("name"), expectedIntervalSeconds: Number(data.get("interval")), gracePeriodSeconds: Number(data.get("grace")), enabled: true }) });
       setToken({ value: created.token, endpoint: created.endpoint });
-      setNotice("Heartbeat criado. Copie o token agora; ele não será exibido novamente.");
+      setNotice("Heartbeat created. Copy the token now. It will not be shown again.");
     }, event);
   }
 
@@ -159,7 +159,7 @@ function OperationsWorkspace({ slug }: { slug: string }) {
       }) });
       setEditingChannel(null);
       updateView("alerts", "channels");
-      setNotice(editingChannel ? "Canal atualizado com credenciais protegidas." : "Canal salvo com credenciais protegidas.");
+      setNotice(editingChannel ? "Channel updated with protected credentials." : "Channel saved with protected credentials.");
     }, event);
   }
 
@@ -178,37 +178,37 @@ function OperationsWorkspace({ slug }: { slug: string }) {
       }) });
       setEditingRule(null);
       updateView("alerts", "rules");
-      setNotice(editingRule ? "Regra atualizada." : "Regra ativada com deduplicação e notificação de recuperação.");
+      setNotice(editingRule ? "Rule updated." : "Rule activated with deduplication and recovery notification.");
     }, event);
   }
 
   async function deleteChannel(channel: AlertChannel) {
     const linkedRules = rules.filter(rule => rule.channelId === channel.id);
     if (linkedRules.length) {
-      setActionError(`O canal “${channel.name}” ainda é usado por ${linkedRules.length} ${linkedRules.length === 1 ? "regra" : "regras"}. Altere ou exclua essas regras primeiro.`);
+      setActionError(`The channel “${channel.name}” is still used by ${linkedRules.length} ${linkedRules.length === 1 ? "rule" : "rules"}Change or delete these rules first.`);
       updateView("alerts", "rules");
       return;
     }
-    if (!window.confirm(`Excluir o canal “${channel.name}”? O histórico será preservado, mas as credenciais serão removidas.`)) return;
+    if (!window.confirm(`Delete channel “${channel.name}The history will be preserved, but credentials will be removed.`)) return;
     setSaving(true); setActionError(""); setNotice("");
     try {
       await apiFetch(`/api/v1/orgs/${slug}/alerts/channels/${channel.id}`, { method: "DELETE" });
       if (editingChannel?.id === channel.id) setEditingChannel(null);
-      setNotice("Canal excluído; o histórico de entregas foi preservado.");
+      setNotice("Channel deleted. Delivery history was preserved.");
       load();
-    } catch (reason) { setActionError(message(reason, "Não foi possível excluir o canal.")); }
+    } catch (reason) { setActionError(message(reason, "Could not delete the channel.")); }
     finally { setSaving(false); }
   }
 
   async function deleteRule(rule: AlertRule) {
-    if (!window.confirm(`Excluir a regra “${rule.name}”? O histórico de entregas será preservado.`)) return;
+    if (!window.confirm(`Delete the rule “${rule.name}The record of deliveries will be preserved.`)) return;
     setSaving(true); setActionError(""); setNotice("");
     try {
       await apiFetch(`/api/v1/orgs/${slug}/alerts/rules/${rule.id}`, { method: "DELETE" });
       if (editingRule?.id === rule.id) setEditingRule(null);
-      setNotice("Regra excluída; o histórico de entregas foi preservado.");
+      setNotice("Rule deleted. Delivery history was preserved.");
       load();
-    } catch (reason) { setActionError(message(reason, "Não foi possível excluir a regra.")); }
+    } catch (reason) { setActionError(message(reason, "Could not delete rule.")); }
     finally { setSaving(false); }
   }
 
@@ -218,11 +218,11 @@ function OperationsWorkspace({ slug }: { slug: string }) {
       await apiFetch<{ deliveries: Notification[] }>(`/api/v1/orgs/${slug}/alerts/channels/${channel.id}/test`, { method: "POST" });
       load();
       updateView("alerts", "deliveries");
-      setNotice(`Teste de ${channelTypeLabel(channel.type)} enfileirado. Acompanhe o resultado em Entregas.`);
+      setNotice(`Test ${channelTypeLabel(channel.type)} Queued. Check delivery history for the result.`);
       window.clearTimeout(refreshTimer.current);
       refreshTimer.current = window.setTimeout(load, 1800);
     } catch (reason) {
-      setActionError(message(reason, "Não foi possível testar este canal."));
+      setActionError(message(reason, "Could not test this channel."));
     } finally {
       setTestingChannel(null);
     }
@@ -232,7 +232,7 @@ function OperationsWorkspace({ slug }: { slug: string }) {
     const form = event.currentTarget;
     setSaving(true); setActionError(""); setNotice("");
     try { await action(new FormData(form)); form.reset(); load(); }
-    catch (reason) { setActionError(message(reason, "Não foi possível salvar a configuração.")); }
+    catch (reason) { setActionError(message(reason, "Could not save configuration.")); }
     finally { setSaving(false); }
   }
 
@@ -243,46 +243,46 @@ function OperationsWorkspace({ slug }: { slug: string }) {
     try {
       await apiFetch<IncidentDetail>(`/api/v1/orgs/${slug}/incidents/${selected.incident.id}/status`, { method: "PATCH", body: JSON.stringify({ status, cause: cause?.trim() || null }) });
       setClosing(false);
-      setNotice(status === "ACKNOWLEDGED" ? "Incidente reconhecido." : "Incidente resolvido manualmente.");
+      setNotice(status === "ACKNOWLEDGED" ? "Incident acknowledged." : "Incident resolved manually.");
       load();
-    } catch (reason) { setActionError(message(reason, "Não foi possível atualizar o incidente.")); }
+    } catch (reason) { setActionError(message(reason, "Unable to update the incident.")); }
     finally { mutationPending.current = false; setSaving(false); }
   }
 
   return <AppShell platformAdmin={me?.platformRole === "PLATFORM_ADMIN"} tenantSlug={slug} operationTab={tab} counts={organizationHealth}>
-    <header className="page-header operations-heading"><div><h1>Centro de operações</h1></div><button className="secondary-button" onClick={load}><RefreshCw/>Atualizar</button></header>
+    <header className="page-header operations-heading"><div><h1>Operations center</h1></div><button className="secondary-button" onClick={load}><RefreshCw/>Refresh</button></header>
     <div className={`operations-body ${tab === "incidents" && selectedIncidentId ? "inspecting" : ""}`}>
-    {actionError && <div className="dashboard-inline-state action-error-state" role="alert"><AlertTriangle/><div><strong>A ação não foi concluída</strong><p>{actionError}</p></div><button className="text-action" type="button" onClick={() => setActionError("")}>Fechar</button></div>}
+    {actionError && <div className="dashboard-inline-state action-error-state" role="alert"><AlertTriangle/><div><strong>Action not completed</strong><p>{actionError}</p></div><button className="text-action" type="button" onClick={() => setActionError("")}>Close</button></div>}
     {notice && <p className="success-message" aria-live="polite"><CheckCircle2/>{notice}</p>}
-      <nav className="operations-tabs" aria-label="Áreas operacionais">{(Object.keys(tabLabels) as Tab[]).map(value => <Link key={value} className={tab === value ? "active" : ""} aria-current={tab === value ? "page" : undefined} href={viewHref(pathname, searchParams, value)}>{tabLabels[value]}</Link>)}</nav>
-      {tenantRead.error && <ReadState read={tenantRead} label="Permissões da organização"/>}
-      {health.data && now - Date.parse(health.data.generatedAt) > 75000 && <p className="history-caveat" role="status">Consulta desatualizada. Use Atualizar para verificar o estado atual.</p>}
-      {health.error && <ReadState read={health} label="Cobertura da coleta"/>}
-      {tab === "alerts" ? <aside className="dispatch-coverage" aria-label="Coleta da organização">
-        <RadioTower/><strong>Coleta da organização</strong>
-        <span>{!baseCoverage ? "Cobertura não informada" : coverage.total ? `${coverage.fresh} de ${coverage.total} fontes com sinal em dia` : "Nenhuma fonte configurada"}</span>
-        {coverage.latestSignalAt && <small>Último sinal · {lastSignalLabel(coverage.latestSignalAt)}</small>}
-      </aside> : !baseCoverage ? <p className="history-caveat" role="status">Cobertura da organização indisponível.</p> : <section className="signal-confidence operations-confidence" data-state={coverage.state.toLowerCase()} aria-label="Confiança do centro de operações">
+      <nav className="operations-tabs" aria-label="Operational areas">{(Object.keys(tabLabels) as Tab[]).map(value => <Link key={value} className={tab === value ? "active" : ""} aria-current={tab === value ? "page" : undefined} href={viewHref(pathname, searchParams, value)}>{tabLabels[value]}</Link>)}</nav>
+      {tenantRead.error && <ReadState read={tenantRead} label="Organization permissions"/>}
+      {health.data && now - Date.parse(health.data.generatedAt) > 75000 && <p className="history-caveat" role="status">Unupdated query. Use Update to check the current state.</p>}
+      {health.error && <ReadState read={health} label="Signal coverage"/>}
+      {tab === "alerts" ? <aside className="dispatch-coverage" aria-label="Organization Collection">
+        <RadioTower/><strong>Organization Collection</strong>
+        <span>{!baseCoverage ? "Coverage unknown" : coverage.total ? `${coverage.fresh} of ${coverage.total} ${coverage.total === 1 ? "source" : "sources"} reporting` : "No sources configured"}</span>
+        {coverage.latestSignalAt && <small>Last signal · {lastSignalLabel(coverage.latestSignalAt)}</small>}
+      </aside> : !baseCoverage ? <p className="history-caveat" role="status">Organization coverage unavailable.</p> : <section className="signal-confidence operations-confidence" data-state={coverage.state.toLowerCase()} aria-label="Operations center reliability">
         <div><RadioTower/><span><strong>{signalCoverageLabels[coverage.state]}</strong><small>{coverageDescription(coverage)}</small></span></div>
-        <dl><div><dt>Fontes com sinal em dia</dt><dd>{coverage.fresh.toLocaleString("pt-BR")} de {coverage.total.toLocaleString("pt-BR")}</dd></div><div><dt>Último sinal</dt><dd>{lastSignalLabel(coverage.latestSignalAt)}</dd></div></dl>
+        <dl><div><dt>Sources reporting</dt><dd>{coverage.fresh.toLocaleString("en-US")} of {coverage.total.toLocaleString("en-US")}</dd></div><div><dt>Last signal</dt><dd>{lastSignalLabel(coverage.latestSignalAt)}</dd></div></dl>
       </section>}
-      {tab === "incidents" && <section className="operations-pulse" aria-label="Indicadores operacionais">
-        <PulseMetric icon={<Siren/>} value={openCount} label="incidentes ativos" tone={openCount ? "danger" : "neutral"}/>
-        <PulseMetric icon={<Network/>} value={down} label="portas indisponíveis" tone={down ? "danger" : "neutral"}/>
-        <PulseMetric icon={<HeartPulse/>} value={missing} label="heartbeats ausentes" tone={missing ? "danger" : "neutral"}/>
-        <PulseMetric icon={<BellRing/>} value={pending} label="envios pendentes entre os últimos 50" tone={pending ? "warning" : "neutral"}/>
+      {tab === "incidents" && <section className="operations-pulse" aria-label="Operational indicators">
+        <PulseMetric icon={<Siren/>} value={openCount} label="active incidents" tone={openCount ? "danger" : "neutral"}/>
+        <PulseMetric icon={<Network/>} value={down} label="ports down" tone={down ? "danger" : "neutral"}/>
+        <PulseMetric icon={<HeartPulse/>} value={missing} label="missed heartbeats" tone={missing ? "danger" : "neutral"}/>
+        <PulseMetric icon={<BellRing/>} value={pending} label="pending deliveries among the last 50" tone={pending ? "warning" : "neutral"}/>
       </section>}
 
 
       {tab === "incidents" && <section className={`operations-split incident-workspace ${selectedIncidentId ? "has-detail" : "single"}`}>
         <div className="operations-list">
-          <div className="section-heading"><h2 ref={queueHeading} tabIndex={-1}>Incidentes em aberto</h2></div>
+          <div className="section-heading"><h2 ref={queueHeading} tabIndex={-1}>Open incidents</h2></div>
           <details className="queue-disclosure" open={filtered || undefined}>
-            <summary>{filtered ? "Filtros aplicados" : "Pesquisar e filtrar incidentes"}</summary>
+            <summary>{filtered ? "Filters applied" : "Search and filter incidents"}</summary>
             {filters}
           </details>
-          {!queue.data ? <ReadState read={queue} label="Fila de incidentes"/> : activeIncidents.length === 0
-            ? filtered || page ? <Empty text="Nenhum incidente nesta página. Revise os filtros ou volte à página anterior."/> : <IncidentEmpty coverage={baseCoverage} openCount={openCount ?? 0}/>
+          {!queue.data ? <ReadState read={queue} label="Incident queue"/> : activeIncidents.length === 0
+            ? filtered || page ? <Empty text="No incidents on this page. Review the filters or return to the previous page."/> : <IncidentEmpty coverage={baseCoverage} openCount={openCount ?? 0}/>
             : activeIncidents.map(item => <button type="button" id={`incident-row-${item.id}`} className={`operation-row ${item.severity.toLowerCase()}`} key={item.id}
                 aria-pressed={item.id === selectedIncidentId} onClick={() => updateView("incidents", undefined, item.id)}>
                 <span><strong>{item.title}</strong><small>{alertSourceLabels[item.sourceType]} · {format(item.startedAt)}</small></span>
@@ -290,22 +290,22 @@ function OperationsWorkspace({ slug }: { slug: string }) {
               </button>)}
           <QueuePages total={queue.data?.totalElements} page={page}/>
         </div>
-        {selectedIncidentId && <aside className="incident-timeline" aria-label="Linha do tempo do incidente">
-          <button className="icon-button incident-close" type="button" aria-label="Fechar linha do tempo" onClick={() => { returnTo.current = selectedIncidentId; updateView("incidents", undefined, null); }}><X/></button>
-          {!selected ? <ReadState read={detail} label="Linha do tempo"/> : <>
+        {selectedIncidentId && <aside className="incident-timeline" aria-label="Incident timeline">
+          <button className="icon-button incident-close" type="button" aria-label="Close Timeline" onClick={() => { returnTo.current = selectedIncidentId; updateView("incidents", undefined, null); }}><X/></button>
+          {!selected ? <ReadState read={detail} label="Timeline"/> : <>
             <div><span className={`status-pill ${selected.incident.severity.toLowerCase()}`}>{severityLabel(selected.incident.severity)}</span>
               <h2 ref={timelineHeading} tabIndex={-1}>{selected.incident.title}</h2>
-              <p>{incidentStatusLabel(selected.incident.status)} · Desde {format(selected.incident.startedAt)}</p>
-              <InvestigateLink slug={slug} focus={selected.incident.sourceId} at={selected.incident.startedAt} systemId={selected.incident.systemId} text="Investigar início"/>
-              {selected.incident.cause && <p>Causa registrada · {selected.incident.cause}</p>}
+              <p>{incidentStatusLabel(selected.incident.status)} · Since {format(selected.incident.startedAt)}</p>
+              <InvestigateLink slug={slug} focus={selected.incident.sourceId} at={selected.incident.startedAt} systemId={selected.incident.systemId} text="Investigate start"/>
+              {selected.incident.cause && <p>Registered cause · {selected.incident.cause}</p>}
             </div>
             {canEdit && selected.incident.status !== "RESOLVED" && (closing
               ? <form className="closure-form stack-form" onSubmit={event => { event.preventDefault(); void changeIncident("RESOLVED", String(new FormData(event.currentTarget).get("cause") ?? "")); }}>
-                  <h3>Encerrar “{selected.incident.title}”?</h3><p>O incidente será encerrado e os canais configurados poderão enviar um aviso.</p>
-                  <label>Causa (opcional)<textarea name="cause" maxLength={1000} autoFocus/></label>
-                  <div className="timeline-actions"><button type="button" className="secondary-button" disabled={saving} onClick={() => { setClosing(false); requestAnimationFrame(() => manualCloseButton.current?.focus()); }}>Cancelar</button><button className="primary-button" disabled={saving}>Confirmar encerramento</button></div>
+                  <h3>Close “{selected.incident.title}”?</h3><p>The incident will be closed and configured channels can send a warning.</p>
+                  <label>Cause (optional)<textarea name="cause" maxLength={1000} autoFocus/></label>
+                  <div className="timeline-actions"><button type="button" className="secondary-button" disabled={saving} onClick={() => { setClosing(false); requestAnimationFrame(() => manualCloseButton.current?.focus()); }}>Cancel</button><button className="primary-button" disabled={saving}>Confirm closing</button></div>
                 </form>
-              : <div className="timeline-actions">{selected.incident.status === "OPEN" && <button className="primary-button" disabled={saving} onClick={() => void changeIncident("ACKNOWLEDGED")}>Reconhecer</button>}<button className="secondary-button" ref={manualCloseButton} disabled={saving} onClick={() => setClosing(true)}>Encerrar manualmente</button></div>)}
+              : <div className="timeline-actions">{selected.incident.status === "OPEN" && <button className="primary-button" disabled={saving} onClick={() => void changeIncident("ACKNOWLEDGED")}>Acknowledge</button>}<button className="secondary-button" ref={manualCloseButton} disabled={saving} onClick={() => setClosing(true)}>Close manually</button></div>)}
             <ol>{selected.timeline.map(event => <li key={event.id}><Clock3/><span>
               <strong>{timelineTypeLabel(event.type)}</strong>
               <small>{format(event.occurredAt)}</small>
@@ -315,22 +315,22 @@ function OperationsWorkspace({ slug }: { slug: string }) {
                   event: event.evidenceEventId,
                   environment: selected.incident.sourceId,
                   source: "security.login.failures",
-                })}`}>Ver contas, IPs e tentativas da janela</Link>
+                })}`}>View accounts, IPs and window attempts</Link>
               )}
             </span></li>)}</ol>
           </>}
         </aside>}
       </section>}
 
-      {tab === "tcp" && <section className="operations-split"><div className="operations-list"><div className="section-heading"><div><h2>Portas e serviços TCP</h2><p>Três falhas confirmam indisponibilidade; duas conexões confirmam recuperação.</p></div></div>{filters}
-          {(tcpDetail.loading || tcpDetail.error) && <ReadState read={tcpDetail} label="Monitor selecionado"/>}
+      {tab === "tcp" && <section className="operations-split"><div className="operations-list"><div className="section-heading"><div><h2>TCP ports and services</h2><p>Three failures confirm unavailability; two connections confirm recovery.</p></div></div>{filters}
+          {(tcpDetail.loading || tcpDetail.error) && <ReadState read={tcpDetail} label="Selected monitor"/>}
           {tcpDetail.data && <div className="operation-row focused-resource" id={`tcp-${tcpDetail.data.id}`} tabIndex={-1}>
-            <Network/><span><strong>{tcpDetail.data.name}</strong><small>Fora desta página · {tcpDetail.data.host}:{tcpDetail.data.port} · {tcpResultLabel(tcpDetail.data.lastResult)}</small></span>
-            <b>{tcpDetail.data.enabled ? monitorStateLabel(tcpDetail.data.state) : "Pausado"}</b>
+            <Network/><span><strong>{tcpDetail.data.name}</strong><small>Outside this page · {tcpDetail.data.host}:{tcpDetail.data.port} · {tcpResultLabel(tcpDetail.data.lastResult)}</small></span>
+            <b>{tcpDetail.data.enabled ? monitorStateLabel(tcpDetail.data.state) : "Paused"}</b>
           </div>}
-          {!tcpRead.data ? <ReadState read={tcpRead} label="Monitores TCP"/> : tcp.length === 0 ? <Empty text={page || query.has("state") ? "Nenhum resultado nesta página." : "Nenhum monitor TCP configurado."}/> : tcp.map(item => <div id={`tcp-${item.id}`} tabIndex={-1} className={`operation-row ${item.id === selectedTcpId ? "focused-resource" : ""}`} key={item.id}><Network/><span><strong>{item.name}</strong><small>{item.host}:{item.port} · {tcpResultLabel(item.lastResult)}</small><InvestigateLink slug={slug} systemId={item.systemId} focus={item.id}/></span><b>{item.enabled ? monitorStateLabel(item.state) : "Pausado"}</b></div>)}<QueuePages total={tcpRead.data?.totalElements} page={page}/></div>{canEdit && <ConfigForm title="Novo monitor TCP" icon={<Network/>} onSubmit={createTcp} saving={saving}><ScopeFields slug={slug} systems={systems} selectedSystem={selectedSystem} onSystemSelected={(id, item) => { if (item) setSystems(current => [...current.filter(system => system.id !== item.id), item]); setSelectedSystem(id); }} environments={environments}/><label>Nome<input name="name" required maxLength={160}/></label><div className="form-grid two-columns"><label>Host público<input name="host" required placeholder="db.example.test"/></label><label>Porta<input name="port" type="number" min="1" max="65535" required/></label><label>Intervalo (s)<input name="interval" type="number" min="30" defaultValue="60" required/></label><label>Timeout (ms)<input name="timeout" type="number" min="100" max="10000" defaultValue="5000" required/></label></div></ConfigForm>}</section>}
+          {!tcpRead.data ? <ReadState read={tcpRead} label="TCP monitors"/> : tcp.length === 0 ? <Empty text={page || query.has("state") ? "No results on this page." : "No TCP monitor configured."}/> : tcp.map(item => <div id={`tcp-${item.id}`} tabIndex={-1} className={`operation-row ${item.id === selectedTcpId ? "focused-resource" : ""}`} key={item.id}><Network/><span><strong>{item.name}</strong><small>{item.host}:{item.port} · {tcpResultLabel(item.lastResult)}</small><InvestigateLink slug={slug} systemId={item.systemId} focus={item.id}/></span><b>{item.enabled ? monitorStateLabel(item.state) : "Paused"}</b></div>)}<QueuePages total={tcpRead.data?.totalElements} page={page}/></div>{canEdit && <ConfigForm title="New TCP monitor" icon={<Network/>} onSubmit={createTcp} saving={saving}><ScopeFields slug={slug} systems={systems} selectedSystem={selectedSystem} onSystemSelected={(id, item) => { if (item) setSystems(current => [...current.filter(system => system.id !== item.id), item]); setSelectedSystem(id); }} environments={environments}/><label>Name<input name="name" required maxLength={160}/></label><div className="form-grid two-columns"><label>Public Host<input name="host" required placeholder="db.example.test"/></label><label>Port<input name="port" type="number" min="1" max="65535" required/></label><label>Interval (s)<input name="interval" type="number" min="30" defaultValue="60" required/></label><label>Timeout (ms)<input name="timeout" type="number" min="100" max="10000" defaultValue="5000" required/></label></div></ConfigForm>}</section>}
 
-      {tab === "heartbeats" && <section className={`operations-split ${!canEdit && !selectedHeartbeat ? "single" : ""}`}><div className="operations-list"><div className="section-heading"><div><h2>Sinais de heartbeat</h2><p>Último sinal e intervalo esperado por rotina.</p></div>{selectedHeartbeat && canEdit && <button type="button" className="secondary-button" onClick={() => selectHeartbeat()}>Novo heartbeat</button>}</div>{token && <div className="one-time-token"><strong>Token exibido uma única vez</strong><code>{token.value}</code><button className="secondary-button" onClick={() => void navigator.clipboard.writeText(`curl -X POST -H "X-Heartbeat-Token: ${token.value}" "${window.location.origin}${token.endpoint}"`)}><Copy/>Copiar comando seguro</button></div>}{filters}{(heartbeatDetail.loading || heartbeatDetail.error) && <ReadState read={heartbeatDetail} label="Heartbeat selecionado"/>}{!heartbeatRead.data ? <ReadState read={heartbeatRead} label="Heartbeats"/> : heartbeats.length === 0 ? <Empty text={page || query.has("state") ? "Nenhum resultado nesta página." : "Nenhum heartbeat configurado."}/> : heartbeats.map(item => <button type="button" className={`operation-row selectable ${selectedHeartbeat?.id === item.id ? "active" : ""}`} aria-pressed={selectedHeartbeat?.id === item.id} key={item.id} onClick={() => selectHeartbeat(item.id)}><HeartPulse/><span><strong>{item.name}</strong><small>token •••{item.tokenHint} · último sinal {item.lastReceivedAt ? format(item.lastReceivedAt) : "nunca recebido"}</small></span><b>{item.enabled ? heartbeatStateLabel(item.state) : "Pausado"}</b></button>)}<QueuePages total={heartbeatRead.data?.totalElements} page={page}/></div>{selectedHeartbeat ? <div><InvestigateLink slug={slug} systemId={selectedHeartbeat.systemId} focus={selectedHeartbeat.id}/><HeartbeatDetail slug={slug} monitor={selectedHeartbeat} onClose={() => selectHeartbeat()}/></div> : canEdit ? <ConfigForm title="Novo heartbeat" icon={<HeartPulse/>} onSubmit={createHeartbeat} saving={saving}><ScopeFields slug={slug} systems={systems} selectedSystem={selectedSystem} onSystemSelected={(id, item) => { if (item) setSystems(current => [...current.filter(system => system.id !== item.id), item]); setSelectedSystem(id); }} environments={environments}/><label>Nome<input name="name" required maxLength={160}/></label><div className="form-grid two-columns"><label>Intervalo esperado (s)<input name="interval" type="number" min="60" defaultValue="86400" required/></label><label>Tolerância (s)<input name="grace" type="number" min="0" defaultValue="1800" required/></label></div></ConfigForm> : null}</section>}
+      {tab === "heartbeats" && <section className={`operations-split ${!canEdit && !selectedHeartbeat ? "single" : ""}`}><div className="operations-list"><div className="section-heading"><div><h2>Heartbeat signals</h2><p>Last signal and expected interval by task.</p></div>{selectedHeartbeat && canEdit && <button type="button" className="secondary-button" onClick={() => selectHeartbeat()}>New heartbeat</button>}</div>{token && <div className="one-time-token"><strong>Token displayed only once</strong><code>{token.value}</code><button className="secondary-button" onClick={() => void navigator.clipboard.writeText(`curl -X POST -H "X-Heartbeat-Token: ${token.value}" "${window.location.origin}${token.endpoint}"`)}><Copy/>Copy secure command</button></div>}{filters}{(heartbeatDetail.loading || heartbeatDetail.error) && <ReadState read={heartbeatDetail} label="Heartbeat selected"/>}{!heartbeatRead.data ? <ReadState read={heartbeatRead} label="Heartbeats"/> : heartbeats.length === 0 ? <Empty text={page || query.has("state") ? "No results on this page." : "No heartbeat set up."}/> : heartbeats.map(item => <button type="button" className={`operation-row selectable ${selectedHeartbeat?.id === item.id ? "active" : ""}`} aria-pressed={selectedHeartbeat?.id === item.id} key={item.id} onClick={() => selectHeartbeat(item.id)}><HeartPulse/><span><strong>{item.name}</strong><small>•••{item.tokenHint} · last signal {item.lastReceivedAt ? format(item.lastReceivedAt) : "never received"}</small></span><b>{item.enabled ? heartbeatStateLabel(item.state) : "Paused"}</b></button>)}<QueuePages total={heartbeatRead.data?.totalElements} page={page}/></div>{selectedHeartbeat ? <div><InvestigateLink slug={slug} systemId={selectedHeartbeat.systemId} focus={selectedHeartbeat.id}/><HeartbeatDetail slug={slug} monitor={selectedHeartbeat} onClose={() => selectHeartbeat()}/></div> : canEdit ? <ConfigForm title="New heartbeat" icon={<HeartPulse/>} onSubmit={createHeartbeat} saving={saving}><ScopeFields slug={slug} systems={systems} selectedSystem={selectedSystem} onSystemSelected={(id, item) => { if (item) setSystems(current => [...current.filter(system => system.id !== item.id), item]); setSelectedSystem(id); }} environments={environments}/><label>Name<input name="name" required maxLength={160}/></label><div className="form-grid two-columns"><label>Expected interval (s)<input name="interval" type="number" min="60" defaultValue="86400" required/></label><label>Tolerance (s)<input name="grace" type="number" min="0" defaultValue="1800" required/></label></div></ConfigForm> : null}</section>}
 
       {tab === "alerts" && (
         <AlertsWorkspace
@@ -341,7 +341,7 @@ function OperationsWorkspace({ slug }: { slug: string }) {
           rules={rules}
           counts={{ channels: channelRead.data?.length, rules: ruleRead.data?.length, deliveries: recent.data?.totalElements }}
           revision={revision}
-          sectionState={alertView === "channels" && !channelRead.data ? <ReadState read={channelRead} label="Canais"/> : alertView === "rules" && !ruleRead.data ? <ReadState read={ruleRead} label="Regras"/> : null}
+          sectionState={alertView === "channels" && !channelRead.data ? <ReadState read={channelRead} label="Channels"/> : alertView === "rules" && !ruleRead.data ? <ReadState read={ruleRead} label="Rules"/> : null}
           channelsReady={Boolean(channelRead.data)}
           canAdmin={canAdmin}
           saving={saving}
@@ -364,28 +364,28 @@ function OperationsWorkspace({ slug }: { slug: string }) {
 }
 
 function ReadState({ read, label }: { read: { error?: string; retry: () => void }; label: string }) {
-  return read.error ? <div className="read-state" role="alert"><strong>{label} indisponível</strong><span>{read.error}</span><button type="button" className="secondary-button" onClick={read.retry}>Tentar novamente</button></div>
-    : <p className="list-placeholder" role="status">Carregando {label.toLocaleLowerCase("pt-BR")}…</p>;
+  return read.error ? <div className="read-state" role="alert"><strong>{label} unavailable</strong><span>{read.error}</span><button type="button" className="secondary-button" onClick={read.retry}>Try again</button></div>
+    : <p className="list-placeholder" role="status">Loading {label.toLocaleLowerCase("en-US")}…</p>;
 }
 
 function PulseMetric({ icon, value, label, tone }: { icon: React.ReactNode; value?: number; label: string; tone: "neutral" | "warning" | "danger" }) { return <div className={`operations-pulse-item ${tone}`}>{icon}<span><strong>{value ?? "—"}</strong>{label}</span></div>; }
-function ConfigForm({ title, icon, onSubmit, onReset, saving, children }: { title: string; icon: React.ReactNode; onSubmit: (event: FormEvent<HTMLFormElement>) => void; onReset?: () => void; saving: boolean; children: React.ReactNode }) { return <form className="guided-form operation-config" onSubmit={onSubmit} onReset={onReset}><div className="form-section-heading">{icon}<div><h2>{title}</h2></div></div>{children}<button className="primary-button" disabled={saving} type="submit"><Plus/>{saving ? "Salvando…" : "Salvar"}</button></form>; }
+function ConfigForm({ title, icon, onSubmit, onReset, saving, children }: { title: string; icon: React.ReactNode; onSubmit: (event: FormEvent<HTMLFormElement>) => void; onReset?: () => void; saving: boolean; children: React.ReactNode }) { return <form className="guided-form operation-config" onSubmit={onSubmit} onReset={onReset}><div className="form-section-heading">{icon}<div><h2>{title}</h2></div></div>{children}<button className="primary-button" disabled={saving} type="submit"><Plus/>{saving ? "Saving…" : "Save"}</button></form>; }
 
-function ScopeFields({ slug, systems, selectedSystem, onSystemSelected, environments }: { slug: string; systems: SystemItem[]; selectedSystem: string; onSystemSelected: (id: string, item?: SystemItem) => void; environments: SystemItem["environments"] }) { return <div className="form-grid two-columns"><RemoteInventorySelect<SystemItem> slug={slug} resource="systems" label="Sistema" name="systemId" value={selectedSystem} required initialOptions={systems} onSelect={onSystemSelected}/><label>Ambiente<select name="environmentId" required><option value="">Selecione</option>{environments.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div>; }
+function ScopeFields({ slug, systems, selectedSystem, onSystemSelected, environments }: { slug: string; systems: SystemItem[]; selectedSystem: string; onSystemSelected: (id: string, item?: SystemItem) => void; environments: SystemItem["environments"] }) { return <div className="form-grid two-columns"><RemoteInventorySelect<SystemItem> slug={slug} resource="systems" label="System" name="systemId" value={selectedSystem} required initialOptions={systems} onSelect={onSystemSelected}/><label>Environment<select name="environmentId" required><option value="">Select</option>{environments.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div>; }
 function Empty({ text, tone = "neutral" }: { text: string; tone?: "neutral" | "warning" | "positive" }) { const Icon = tone === "positive" ? CheckCircle2 : tone === "warning" ? AlertTriangle : CircleDashed; return <div className={`operation-empty ${tone}`}><Icon/><p>{text}</p></div>; }
-function IncidentEmpty({ coverage, openCount }: { coverage?: Coverage; openCount: number }) { if (openCount > 0) return <Empty tone="warning" text="O resumo e a fila divergem. Atualize a consulta para confirmar os incidentes ativos."/>; if (!coverage) return <Empty text="Nenhum incidente na lista. Cobertura indisponível."/>; if (coverage.total === 0) return <Empty text="Sem fontes configuradas para detectar incidentes."/>; if (coverage.state !== "CURRENT") return <Empty tone="warning" text="Nenhum incidente confirmado. Há fontes sem sinal atual."/>; return <Empty tone="positive" text="Nenhuma falha confirmada nas fontes atuais."/>; }
+function IncidentEmpty({ coverage, openCount }: { coverage?: Coverage; openCount: number }) { if (openCount > 0) return <Empty tone="warning" text="The summary and queue differ. Update the query to confirm the active incidents."/>; if (!coverage) return <Empty text="No incident on the list."/>; if (coverage.total === 0) return <Empty text="No sources configured to detect incidents."/>; if (coverage.state !== "CURRENT") return <Empty tone="warning" text="There are no confirmed incidents."/>; return <Empty tone="positive" text="No confirmed failures among current sources."/>; }
 
 function parseTab(value: string | null): Tab { return value === "tcp" || value === "heartbeats" || value === "alerts" ? value : "incidents"; }
 function parseAlertView(value: string | null): AlertView { return value === "rules" || value === "deliveries" ? value : "channels"; }
 function viewHref(pathname: string, searchParams: ReturnType<typeof useSearchParams>, tab: Tab, alert?: AlertView) { const next = new URLSearchParams(searchParams.toString()); if (parseTab(next.get("tab")) !== tab) clearQueue(next); next.set("tab", tab); next.delete("incident"); if (tab !== "tcp") next.delete("tcp"); if (tab !== "heartbeats") next.delete("heartbeat"); if (tab === "alerts") next.set("alert", alert ?? parseAlertView(next.get("alert"))); else next.delete("alert"); return `${pathname}?${next.toString()}`; }
-function coverageDescription(coverage: Coverage) { if (coverage.total === 0) return "Nenhuma fonte automática configurada."; if (coverage.state === "CURRENT") return "As fontes habilitadas estão em dia."; if (coverage.state === "PARTIAL") return `${coverage.stale + coverage.missing} ${coverage.stale + coverage.missing === 1 ? "fonte precisa" : "fontes precisam"} de atenção.`; if (coverage.state === "STALE") return "Há histórico, mas nenhuma leitura está dentro da janela esperada."; return "As fontes estão configuradas, mas ainda não enviaram leitura."; }
-function lastSignalLabel(value?: string) { if (!value) return "Ainda não recebido"; const minutes = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 60_000)); if (minutes < 1) return "Agora"; if (minutes < 60) return `Há ${minutes} min`; const hours = Math.floor(minutes / 60); if (hours < 24) return `Há ${hours} h`; return format(value); }
-function format(value: string) { return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value)); }
-function channelTypeLabel(value: AlertChannel["type"]) { return ({ EMAIL: "e-mail", WEBHOOK: "webhook", TELEGRAM: "Telegram e redundâncias" })[value]; }
-function incidentStatusLabel(value: Incident["status"]) { return ({ OPEN: "Aberto", ACKNOWLEDGED: "Reconhecido", RESOLVED: "Resolvido" })[value]; }
-function severityLabel(value: Incident["severity"]) { return ({ WARNING: "Atenção", ERROR: "Erro", CRITICAL: "Crítico" })[value]; }
-function timelineTypeLabel(value: string) { return ({ OPENED: "Incidente aberto", ACKNOWLEDGED: "Incidente reconhecido", RESOLVED: "Encerramento manual", RECOVERED: "Recuperação detectada pelo monitor", ALERT_ENQUEUED: "Alerta enfileirado", ALERT_DELIVERED: "Alerta entregue" } as Record<string, string>)[value] ?? value.replaceAll("_", " ").toLocaleLowerCase("pt-BR"); }
-function monitorStateLabel(value: TcpMonitor["state"]) { return ({ UP: "Disponível", DEGRADED: "Em confirmação", DOWN: "Indisponível", UNKNOWN: "Sem leitura" })[value]; }
-function heartbeatStateLabel(value: HeartbeatMonitor["state"]) { return ({ OK: "Em dia", LATE: "Atrasado", MISSING: "Ausente", UNKNOWN: "Sem leitura" })[value]; }
-function tcpResultLabel(value?: string) { return ({ CONNECTED: "conexão aceita", REFUSED: "conexão recusada", TIMEOUT: "tempo esgotado", DNS_ERROR: "falha de DNS" } as Record<string, string>)[value ?? ""] ?? "aguardando leitura"; }
+function coverageDescription(coverage: Coverage) { if (coverage.total === 0) return "No automated sources configured."; if (coverage.state === "CURRENT") return "Monitored sources are up to date."; if (coverage.state === "PARTIAL") return `${coverage.stale + coverage.missing} ${coverage.stale + coverage.missing === 1 ? "source needs" : "sources need"} attention.`; if (coverage.state === "STALE") return "There's a history, but no reading is inside the window expected."; return "The configured sources have not sent any readings yet."; }
+function lastSignalLabel(value?: string) { if (!value) return "Not yet received"; const minutes = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 60_000)); if (minutes < 1) return "Now"; if (minutes < 60) return `Last ${minutes} min`; const hours = Math.floor(minutes / 60); if (hours < 24) return `Last ${hours} h`; return format(value); }
+function format(value: string) { return new Intl.DateTimeFormat("en-US", { dateStyle: "short", timeStyle: "short" }).format(new Date(value)); }
+function channelTypeLabel(value: AlertChannel["type"]) { return ({ EMAIL: "e-mail", WEBHOOK: "webhook", TELEGRAM: "Telegram and redundancy" })[value]; }
+function incidentStatusLabel(value: Incident["status"]) { return ({ OPEN: "Open", ACKNOWLEDGED: "Acknowledged", RESOLVED: "Resolved" })[value]; }
+function severityLabel(value: Incident["severity"]) { return ({ WARNING: "Warning", ERROR: "Error", CRITICAL: "Critical" })[value]; }
+function timelineTypeLabel(value: string) { return ({ OPENED: "Incident opened", ACKNOWLEDGED: "Incident acknowledged", RESOLVED: "Manual closure", RECOVERED: "Recovery detected by the monitor", ALERT_ENQUEUED: "Alert queued", ALERT_DELIVERED: "Alert delivered" } as Record<string, string>)[value] ?? value.replaceAll("_", " ").toLocaleLowerCase("en-US"); }
+function monitorStateLabel(value: TcpMonitor["state"]) { return ({ UP: "Available", DEGRADED: "Pending confirmation", DOWN: "Unavailable", UNKNOWN: "No reading" })[value]; }
+function heartbeatStateLabel(value: HeartbeatMonitor["state"]) { return ({ OK: "On time", LATE: "Late", MISSING: "Ausente", UNKNOWN: "No reading" })[value]; }
+function tcpResultLabel(value?: string) { return ({ CONNECTED: "connection accepted", REFUSED: "connection refused", TIMEOUT: "timed out", DNS_ERROR: "DNS failure" } as Record<string, string>)[value ?? ""] ?? "waiting for reading"; }
 function message(reason: unknown, fallback: string) { return reason instanceof Error ? reason.message : fallback; }

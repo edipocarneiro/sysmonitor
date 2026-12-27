@@ -18,7 +18,7 @@ class ServerMetricHistoryWriterTests {
         properties.setEnabled(true);
         ClickHouseClient clickHouse = mock(ClickHouseClient.class);
         MonitoredServer server = new MonitoredServer(java.util.UUID.randomUUID(),
-                "Servidor", "srv01", "Linux", "10.0.0.1");
+                "Server", "srv01", "Linux", "10.0.0.1");
         Instant timestamp = Instant.parse("2026-08-25T12:00:00Z");
         AgentTelemetryService.TelemetryInput input = input(timestamp);
         ServerMetricHistoryWriter writer = new ServerMetricHistoryWriter(

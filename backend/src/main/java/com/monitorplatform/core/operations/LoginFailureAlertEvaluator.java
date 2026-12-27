@@ -17,7 +17,7 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 public class LoginFailureAlertEvaluator {
     private static final AlertService.SourceType SOURCE = AlertService.SourceType.LOGIN_FAILURE;
-    private static final String TITLE = "Suspeita de força bruta no login";
+    private static final String TITLE = "Suspected brute-force sign-in attempt";
 
     private final JdbcTemplate jdbc;
     private final ClickHouseClient clickHouse;
@@ -86,8 +86,8 @@ public class LoginFailureAlertEvaluator {
         boolean active = sample.failedAttempts() >= scope.minimum();
         if (!active && sample.partial()) return;
 
-        String evidence = "Ambiente %s · %s%d falhas de autenticação em %d minutos."
-                .formatted(scope.environmentName(), sample.partial() ? "ao menos " : "", sample.failedAttempts(),
+        String evidence = "Environment %s · %s%d authentication failures in %d minutes."
+                .formatted(scope.environmentName(), sample.partial() ? "at least " : "", sample.failedAttempts(),
                         LoginFailureObservation.WINDOW_MINUTES);
         if (!consoleUrl.isBlank()) {
             evidence += "\n" + consoleUrl + "/org/" + scope.organizationSlug() + "/operations?tab=incidents";

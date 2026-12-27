@@ -33,7 +33,7 @@ class EventFingerprintServiceTests {
 
     @Test
     void doesNotFingerprintNonErrorLevels() {
-        assertThat(service.fingerprint(EventLevel.WARN, "Aviso", "worker", null, null)).isNull();
+        assertThat(service.fingerprint(EventLevel.WARN, "Warning", "worker", null, null)).isNull();
         assertThat(service.fingerprint(EventLevel.INFO, "Info", null, null, null)).isNull();
     }
 }

@@ -8,7 +8,7 @@ SysMonitor helps an on-call engineer answer three questions during an outage. Wh
 
 ## Product tour
 
-These screenshots show the application running against fictional test data. The labels were translated into English for this tour. The installed interface is in Brazilian Portuguese. Each scenario is independent. Select an image to inspect it at full size.
+These screenshots show the application running against fictional test data. The local installation uses the same English interface shown here. Each scenario is independent. Select an image to inspect it at full size.
 
 ### Investigate an outage
 

@@ -53,13 +53,13 @@ public class EventIngestionService {
 
     public IngestionResult ingest(String bearerToken, List<IncomingEvent> events) {
         if (events == null || events.isEmpty() || events.size() > 100) {
-            throw badRequest("batch_size_invalid", "O lote deve conter entre 1 e 100 eventos.");
+            throw badRequest("batch_size_invalid", "The lot shall contain between 1 and 100 events.");
         }
         IngestionCredentialService.AuthorizedEnvironment authorized = credentials.authenticate(bearerToken);
         long retryAfter = rateLimiter.acquire(authorized.environmentId(), events.size());
         if (retryAfter > 0) {
             throw new RetryableApiException(HttpStatus.TOO_MANY_REQUESTS, "ingestion_rate_limited",
-                    "Limite de ingestão atingido; tente novamente após o período indicado.", retryAfter);
+                    "Ingestion limit reached. Retry after the specified interval.", retryAfter);
         }
         if (!properties.isEnabled()) {
             throw unavailable();
@@ -87,29 +87,29 @@ public class EventIngestionService {
     private PreparedEvent prepare(IngestionCredentialService.AuthorizedEnvironment authorized,
             IncomingEvent event, EventRetentionPolicy policy, Instant receivedAt) {
         validateTime(event.timestamp(), receivedAt);
-        validateBytes(event.message(), MESSAGE_BYTES, "message_too_large", "A mensagem excede 16 KiB.");
+        validateBytes(event.message(), MESSAGE_BYTES, "message_too_large", "The message exceeds 16 KiB.");
         validateBytes(event.stackTrace(), STACK_TRACE_BYTES, "stack_trace_too_large",
-                "O stack trace excede 256 KiB.");
+                "Stack trace exceeds 256 KiB.");
         Map<String, Object> metadata = event.metadata() == null ? Map.of() : event.metadata();
         if (LoginFailureObservation.SOURCE.equals(optional(event.source()))
                 && (event.level() != EventLevel.INFO || event.clientEventId() == null
                     || !LoginFailureObservation.MESSAGE.equals(event.message())
                     || optional(event.host()) != null || optional(event.exceptionType()) != null
                     || optional(event.stackTrace()) != null || !LoginFailureObservation.valid(metadata))) {
-            throw badRequest("login_failure_observation_invalid", "A amostra de falhas de autenticação é inválida.");
+            throw badRequest("login_failure_observation_invalid", "The authentication failure sample is invalid.");
         }
         if (GatewayHealthObservation.SOURCE.equals(optional(event.source()))
                 && (event.level() != EventLevel.INFO || event.clientEventId() == null
                     || !GatewayHealthObservation.MESSAGE.equals(event.message())
                     || optional(event.host()) != null || optional(event.exceptionType()) != null
                     || optional(event.stackTrace()) != null || !GatewayHealthObservation.valid(metadata))) {
-            throw badRequest("gateway_health_observation_invalid", "A amostra de saúde do Gateway é inválida.");
+            throw badRequest("gateway_health_observation_invalid", "The Gateway health sample is invalid.");
         }
         MetadataCounter counter = new MetadataCounter();
         validateMetadata(metadata, 0, counter);
         String metadataJson = json(metadata);
         if (utf8Size(metadataJson) > METADATA_BYTES) {
-            throw badRequest("metadata_too_large", "Os metadados excedem 64 KiB.");
+            throw badRequest("metadata_too_large", "Metadata exceeds 64 KiB.");
         }
 
         UUID eventId = event.clientEventId() == null ? UuidV7.randomUuid() : event.clientEventId();
@@ -140,13 +140,13 @@ public class EventIngestionService {
         if (timestamp.isBefore(receivedAt.minusSeconds(30L * 86_400))
                 || timestamp.isAfter(receivedAt.plusSeconds(5 * 60L))) {
             throw badRequest("event_timestamp_invalid",
-                    "O timestamp deve estar entre 30 dias no passado e 5 minutos no futuro.");
+                    "The timestamp should be between 30 days in the past and 5 minutes in the future.");
         }
     }
 
     private void validateMetadata(Object value, int depth, MetadataCounter counter) {
         if (depth > METADATA_MAX_DEPTH) {
-            throw badRequest("metadata_too_deep", "Os metadados excedem a profundidade permitida.");
+            throw badRequest("metadata_too_deep", "Metadata exceed the allowed depth.");
         }
         if (value instanceof Map<?, ?> map) {
             counter.add(map.size());
@@ -155,10 +155,10 @@ public class EventIngestionService {
                 String normalized = key.toLowerCase(Locale.ROOT).replace('-', '_');
                 if (SECRET_KEYS.contains(normalized)) {
                     throw badRequest("metadata_secret_key_rejected",
-                            "Os metadados não podem conter chaves de segredo ou credenciais.");
+                            "Metadata must not contain secret keys or credentials.");
                 }
                 if (key.isBlank() || key.length() > 120) {
-                    throw badRequest("metadata_key_invalid", "Uma chave de metadado é inválida.");
+                    throw badRequest("metadata_key_invalid", "A metadata key is invalid.");
                 }
                 validateMetadata(entry.getValue(), depth + 1, counter);
             }
@@ -166,7 +166,7 @@ public class EventIngestionService {
             counter.add(collection.size());
             collection.forEach(item -> validateMetadata(item, depth + 1, counter));
         } else if (value instanceof String text && utf8Size(text) > MESSAGE_BYTES) {
-            throw badRequest("metadata_value_too_large", "Um valor textual de metadado excede 16 KiB.");
+            throw badRequest("metadata_value_too_large", "A textual value of metadata exceeds 16 KiB.");
         }
     }
 
@@ -181,7 +181,7 @@ public class EventIngestionService {
         try {
             return mapper.writeValueAsString(value);
         } catch (JacksonException exception) {
-            throw badRequest("metadata_invalid", "Os metadados não são um JSON válido.");
+            throw badRequest("metadata_invalid", "Metadata is not a valid JSON.");
         }
     }
 
@@ -203,7 +203,7 @@ public class EventIngestionService {
     }
     private static RetryableApiException unavailable() {
         return new RetryableApiException(HttpStatus.SERVICE_UNAVAILABLE,
-                "event_storage_unavailable", "O armazenamento de eventos está temporariamente indisponível.", 1);
+                "event_storage_unavailable", "Event storage is temporarily unavailable.", 1);
     }
 
     private static final class MetadataCounter {
@@ -211,7 +211,7 @@ public class EventIngestionService {
         void add(int count) {
             entries += count;
             if (entries > METADATA_MAX_ENTRIES) {
-                throw badRequest("metadata_too_many_entries", "Os metadados excedem 100 itens.");
+                throw badRequest("metadata_too_many_entries", "Metadata exceeds 100 items.");
             }
         }
     }

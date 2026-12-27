@@ -71,7 +71,7 @@ public class PlatformController {
             HttpServletRequest request) {
         String slug = Organization.normalizeSlug(body.slug());
         if (organizations.existsBySlug(slug)) {
-            throw new ApiException(HttpStatus.CONFLICT, "organization_slug_exists", "Este slug já está em uso.");
+            throw new ApiException(HttpStatus.CONFLICT, "organization_slug_exists", "This slug is already in use.");
         }
         Organization organization = organizations.save(new Organization(slug, body.displayName()));
         AuthenticatedUser actor = principal(authentication);
@@ -153,7 +153,7 @@ public class PlatformController {
     IssuedTokenView recovery(@PathVariable UUID id, Authentication authentication,
             HttpServletRequest request) {
         User target = users.findById(id).orElseThrow(() ->
-                new ApiException(HttpStatus.NOT_FOUND, "user_not_found", "Usuário não encontrado."));
+                new ApiException(HttpStatus.NOT_FOUND, "user_not_found", "User not found."));
         AccountTokenService.IssuedToken token = accountTokens.issueRecovery(target);
         audit.record(principal(authentication).id(), null, "RECOVERY_TOKEN_CREATED", "USER",
                 id.toString(), request);
@@ -182,7 +182,7 @@ public class PlatformController {
 
     private AuthenticatedUser principal(Authentication auth) { return (AuthenticatedUser) auth.getPrincipal(); }
     private ApiException notFound() { return new ApiException(HttpStatus.NOT_FOUND,
-            "organization_not_found", "Organização não encontrada."); }
+            "organization_not_found", "Organization not found."); }
 
     public record CreateOrganization(
             @NotBlank @Pattern(regexp = "[a-z0-9]+(?:-[a-z0-9]+)*") @Size(max = 80) String slug,

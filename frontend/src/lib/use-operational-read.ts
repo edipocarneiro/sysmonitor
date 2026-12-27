@@ -14,7 +14,7 @@ export function useOperationalRead<T>(path: string | null, revision = 0) {
     apiFetch<T>(path, controller ? { signal: controller.signal } : {}).then(data => {
       if (active) setResult({ path, revision, attempt, data });
     }).catch(reason => {
-      if (active) setResult({ path, revision, attempt, error: reason instanceof Error ? reason.message : "Consulta indisponível." });
+      if (active) setResult({ path, revision, attempt, error: reason instanceof Error ? reason.message : "Request unavailable." });
     });
     return () => { active = false; controller?.abort(); };
   }, [path, revision, attempt]);

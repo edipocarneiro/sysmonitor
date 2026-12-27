@@ -34,7 +34,7 @@ public class AgentTelemetryService {
         MonitoredServer server = inventory.requireServer(organizationId, serverId);
         if (server.getStatus() != ServerStatus.ACTIVE) {
             throw new ApiException(HttpStatus.CONFLICT, "server_unavailable",
-                    "O servidor precisa estar ativo para receber um agente.");
+                    "The server needs to be active to receive an agent.");
         }
         UUID agentId = UuidV7.randomUuid();
         String random = tokens.generate();
@@ -50,7 +50,7 @@ public class AgentTelemetryService {
         MonitoredServer server = inventory.requireServer(organizationId, serverId);
         if (server.getAgentId() == null) {
             throw new ApiException(HttpStatus.CONFLICT, "agent_not_configured",
-                    "O servidor ainda não possui um agente configurado.");
+                    "The server does not yet have an agent configured.");
         }
         server.requestTelemetryRefresh();
         return servers.save(server);
@@ -75,12 +75,12 @@ public class AgentTelemetryService {
         if (input.collectedAt().isAfter(now.plus(Duration.ofMinutes(5)))
                 || input.collectedAt().isBefore(now.minus(Duration.ofDays(1)))) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "telemetry_timestamp_invalid",
-                    "O horário da coleta está fora da janela aceita.");
+                    "The collection schedule is outside the accepted window.");
         }
         if (input.memoryAvailableBytes() > input.memoryTotalBytes()
                 || input.diskAvailableBytes() > input.diskTotalBytes()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "telemetry_values_invalid",
-                    "Os valores disponíveis não podem superar os valores totais.");
+                    "Available values cannot exceed total values.");
         }
         metricHistory.write(server, input);
         if (server.getTelemetryCollectedAt() != null
@@ -114,7 +114,7 @@ public class AgentTelemetryService {
 
     private static ApiException unauthorized() {
         return new ApiException(HttpStatus.UNAUTHORIZED, "agent_credential_invalid",
-                "Credencial do agente inválida.");
+                "Invalid agent credentials.");
     }
 
     public record IssuedAgentCredential(UUID agentId, String prefix, String secret,

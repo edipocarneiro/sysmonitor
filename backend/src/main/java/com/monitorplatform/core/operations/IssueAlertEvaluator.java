@@ -17,13 +17,13 @@ public class IssueAlertEvaluator {
               AND r.source_type='ISSUE' AND r.enabled=TRUE AND i.retained_occurrences>=r.minimum_occurrences
             WHERE i.status='OPEN'
             """,(rs,row)->new IssueSignal(rs.getObject("id",UUID.class),rs.getObject("organization_id",UUID.class),rs.getObject("system_id",UUID.class),rs.getString("title"),rs.getInt("retained_occurrences")));
-        for(IssueSignal issue:active)incidents.signal(issue.organizationId(),issue.systemId(),"ISSUE:"+issue.id(),AlertService.SourceType.ISSUE,issue.id(),IncidentService.Severity.ERROR,"Volume de erros: "+issue.title(),true,issue.occurrences()+" ocorrências retidas atingiram o limite de alerta.",issue.occurrences());
+        for(IssueSignal issue:active)incidents.signal(issue.organizationId(),issue.systemId(),"ISSUE:"+issue.id(),AlertService.SourceType.ISSUE,issue.id(),IncidentService.Severity.ERROR,"Volume of errors: "+issue.title(),true,issue.occurrences()+" Withholding occurrences reached the alert limit.",issue.occurrences());
         List<IssueSignal> recovered=jdbc.query("""
             SELECT i.source_id id,i.organization_id,i.system_id,i.title,0 retained_occurrences
             FROM incidents i LEFT JOIN issues e ON e.id=i.source_id AND e.organization_id=i.organization_id
             WHERE i.source_type='ISSUE' AND i.status IN ('OPEN','ACKNOWLEDGED') AND (e.id IS NULL OR e.status<>'OPEN')
             """,(rs,row)->new IssueSignal(rs.getObject("id",UUID.class),rs.getObject("organization_id",UUID.class),rs.getObject("system_id",UUID.class),rs.getString("title"),0));
-        for(IssueSignal issue:recovered)incidents.signal(issue.organizationId(),issue.systemId(),"ISSUE:"+issue.id(),AlertService.SourceType.ISSUE,issue.id(),IncidentService.Severity.ERROR,issue.title(),false,"O agrupamento de erros foi resolvido.");
+        for(IssueSignal issue:recovered)incidents.signal(issue.organizationId(),issue.systemId(),"ISSUE:"+issue.id(),AlertService.SourceType.ISSUE,issue.id(),IncidentService.Severity.ERROR,issue.title(),false,"The error grouping has been resolved.");
     }
     private record IssueSignal(UUID id,UUID organizationId,UUID systemId,String title,int occurrences){}
 }

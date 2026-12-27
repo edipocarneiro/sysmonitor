@@ -60,45 +60,45 @@ export type ReplayOptions = Scope & {
 };
 export const periods = new Map([
   ["15m", "15 min"],
-  ["1h", "1 hora"],
-  ["6h", "6 horas"],
-  ["24h", "24 horas"],
-  ["7d", "7 dias"],
+  ["1h", "1 hour"],
+  ["6h", "6 hours"],
+  ["24h", "24 hours"],
+  ["7d", "7 days"],
 ]);
 export const kinds = {
   HTTP: "HTTP",
   TCP: "TCP",
-  SERVER: "Servidor",
-  EVENT: "Eventos",
+  SERVER: "Server",
+  EVENT: "Events",
   HEARTBEAT: "Heartbeat",
 };
-export const labels = { unknown: "Sem amostra", ok: "Com leitura", slow: "Falha parcial", fail: "Falha" };
-export const caption = (s: Source) => (s.kind === "EVENT" ? (s.system || s.name) + " · Eventos" : s.name);
+export const labels = { unknown: "No data", ok: "Reading", slow: "Partial failure", fail: "Failure" };
+export const caption = (s: Source) => (s.kind === "EVENT" ? (s.system || s.name) + " · Events" : s.name);
 export const measure = (s: Source) =>
   s.kind === "SERVER"
-    ? "CPU média"
+    ? "Avg. CPU"
     : s.kind === "EVENT"
-      ? "Eventos retidos"
+      ? "Retained events"
       : s.kind === "HEARTBEAT"
-        ? "Sinais recebidos"
-        : "Resposta média";
+        ? "Signals received"
+        : "Avg. response";
 export const seriesKey = (s: Source) => s.kind + "-" + s.id;
 export const moment = (d: Investigation, slot: number) =>
   Date.parse(d.window.from) + slot * d.window.stepSeconds * 1000;
 export const momentSlot = (d: Investigation, ms: number) =>
   Math.max(0, Math.min(d.window.slots - 1, Math.floor((ms - moment(d, 0)) / (d.window.stepSeconds * 1000))));
-const fmt = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+const fmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 export const clock = (ms: number, date = false) =>
-  new Date(ms).toLocaleString("pt-BR", {
+  new Date(ms).toLocaleString("en-US", {
     ...(date ? ({ day: "2-digit", month: "2-digit" } as const) : {}),
-    hour: "2-digit",
+    hour: "2-digit", hourCycle: "h23",
     minute: "2-digit",
   });
 export const precise = (ms: number) =>
-  new Date(ms).toLocaleString("pt-BR", {
+  new Date(ms).toLocaleString("en-US", {
     day: "2-digit",
     month: "2-digit",
-    hour: "2-digit",
+    hour: "2-digit", hourCycle: "h23",
     minute: "2-digit",
     second: "2-digit",
   });
@@ -229,7 +229,7 @@ export function sequence(d: Investigation, rows: Row[]): Change[] {
     entries.push({
       ms: opened,
       title: incident.title,
-      description: opened < start ? "Aberto antes do período" : "Incidente aberto",
+      description: opened < start ? "Open before period" : "Incident opened",
       sourceId: incident.sourceId,
       tone: "fail",
       incident: incident.id,
@@ -239,7 +239,7 @@ export function sequence(d: Investigation, rows: Row[]): Change[] {
       entries.push({
         ms: closed,
         title: incident.title,
-        description: "Incidente encerrado",
+        description: "Incident closed",
         sourceId: incident.sourceId,
         tone: "ok",
         incident: incident.id,
@@ -253,7 +253,7 @@ export function sequence(d: Investigation, rows: Row[]): Change[] {
         entries.push({
           ms: sample.firstFailureMs ?? sample.lastMs,
           title: caption(source),
-          description: source.kind === "EVENT" ? "Erro registrado" : "Verificação com falha",
+          description: source.kind === "EVENT" ? "Error registered" : "Failed check",
           sourceId: source.id,
           tone: signal(sample),
         });
@@ -261,7 +261,7 @@ export function sequence(d: Investigation, rows: Row[]): Change[] {
         entries.push({
           ms: sample.lastMs,
           title: caption(source),
-          description: source.kind === "EVENT" ? "Eventos sem erro no intervalo" : "Nova leitura sem falha",
+          description: source.kind === "EVENT" ? "Events without error in the interval" : "New passing check",
           sourceId: source.id,
           tone: "ok",
         });

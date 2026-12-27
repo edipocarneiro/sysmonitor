@@ -48,23 +48,23 @@ const summary: DashboardSummary = {
 
 describe("incident overview", () => {
   test("uses active severity only for the current state", () => {
-    expect(currentState(summary, false)).toMatchObject({ title: "Nenhum incidente ativo", tone: "ok" });
+    expect(currentState(summary, false)).toMatchObject({ title: "No active incidents", tone: "ok" });
     const other = { ...summary, review: { ...summary.review!, active: 3, activeCritical: 1 } };
     expect(currentState(other, false)).toMatchObject({
-      title: "3 incidentes ativos · 1 crítico",
+      title: "3 active incidents · 1 critical",
       tone: "urgent",
     });
-    expect(currentState(other, true).title).toBe("Resumo desatualizado");
+    expect(currentState(other, true).title).toBe("Out-of-date summary");
   });
-  test("does not infer health from silence or add errors and monitors to incidents", () => {
+  test("dos not infer health from silence or add errors and monitors to incidents", () => {
     const org = summary.organizations[0];
     const blind = { ...org, signalCoverage: { ...org.signalCoverage, fresh: 0, stale: 3 } };
-    expect(currentState({ ...summary, organizations: [blind] }, false).title).toBe("Sem leituras atuais");
+    expect(currentState({ ...summary, organizations: [blind] }, false).title).toBe("No current readings");
     expect(currentState({ ...summary, organizations: [org, blind] }, false).tone).toBe("warning");
     const problems = { ...org, openIssues: 2, monitorsDown: 1 };
     expect(currentState({ ...summary, organizations: [problems] }, false)).toMatchObject({
       tone: "urgent",
-      signals: "1 monitor indisponível · 2 erros abertos",
+      signals: "1 monitor down · 2 open issues",
     });
   });
   test("preserves the view without passing arbitrary query values to the API", () => {
@@ -76,7 +76,7 @@ describe("incident overview", () => {
   });
   test("distinguishes subsecond, short and long incidents", () => {
     expect([45, 16336, 61000, 3600000, 90360000].map(duration)).toEqual([
-      "Menos de 1 s",
+      "Less than 1 s",
       "16 s",
       "1 min 1 s",
       "1 h",

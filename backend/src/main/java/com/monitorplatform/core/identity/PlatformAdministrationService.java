@@ -54,7 +54,7 @@ public class PlatformAdministrationService {
         requestedAccess.forEach(value -> accessByOrganization.put(value.organizationId(), value.role()));
         if (accessByOrganization.size() != requestedAccess.size()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "duplicate_organization_access",
-                    "Cada organização deve aparecer apenas uma vez.");
+                    "Each organization must appear only once.");
         }
 
         Map<UUID, Organization> selectedOrganizations = new LinkedHashMap<>();
@@ -62,11 +62,11 @@ public class PlatformAdministrationService {
                 selectedOrganizations.put(value.getId(), value));
         if (selectedOrganizations.size() != accessByOrganization.size()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "organization_not_found",
-                    "Uma das organizações selecionadas não existe.");
+                    "One of the selected organizations does not exist.");
         }
         if (selectedOrganizations.values().stream().anyMatch(value -> value.getStatus() != OrganizationStatus.ACTIVE)) {
             throw new ApiException(HttpStatus.CONFLICT, "organization_suspended",
-                    "Não é possível criar acesso para uma organização suspensa.");
+                    "Unable to create access to a suspended organization.");
         }
 
         String normalizedEmail = User.normalizeEmail(email);
@@ -93,7 +93,7 @@ public class PlatformAdministrationService {
             if (removesActiveAdmin && provisionedUser.isEnabled()
                     && memberships.countActiveEnabledAdministrators(organization.getId()) <= 1) {
                 throw new ApiException(HttpStatus.CONFLICT, "last_admin_protected",
-                        "O último administrador ativo não pode ser rebaixado.");
+                        "The last active administrator cannot be demoted.");
             }
             membership.setRole(entry.getValue());
             membership.setStatus(MembershipStatus.ACTIVE);
@@ -109,15 +109,15 @@ public class PlatformAdministrationService {
     public UpdatedUser update(UUID userId, UUID actorId, String name, boolean enabled,
             String temporaryPassword, List<OrganizationAccess> requestedAccess) {
         User user = users.findById(userId).orElseThrow(() -> new ApiException(
-                HttpStatus.NOT_FOUND, "user_not_found", "Usuário não encontrado."));
+                HttpStatus.NOT_FOUND, "user_not_found", "User not found."));
         if (userId.equals(actorId) && !enabled) {
             throw new ApiException(HttpStatus.CONFLICT, "self_disable_forbidden",
-                    "Você não pode desativar a própria conta administrativa.");
+                    "You cannot disable your own administrative account.");
         }
         if (user.isEnabled() && !enabled && user.getPlatformRole() == PlatformRole.PLATFORM_ADMIN
                 && users.countByPlatformRoleAndEnabledTrue(PlatformRole.PLATFORM_ADMIN) <= 1) {
             throw new ApiException(HttpStatus.CONFLICT, "last_platform_admin_protected",
-                    "O último administrador global ativo não pode ser desativado.");
+                    "The last active global administrator cannot be disabled.");
         }
 
         Map<UUID, MembershipRole> accessByOrganization = normalizeAccess(requestedAccess);
@@ -134,7 +134,7 @@ public class PlatformAdministrationService {
             if (removesActiveAdmin && memberships.countActiveEnabledAdministrators(
                     membership.getOrganization().getId()) <= 1) {
                 throw new ApiException(HttpStatus.CONFLICT, "last_admin_protected",
-                        "O último administrador ativo não pode perder o acesso.");
+                        "The last active administrator cannot lose access.");
             }
         }
 
@@ -184,7 +184,7 @@ public class PlatformAdministrationService {
         requestedAccess.forEach(value -> accessByOrganization.put(value.organizationId(), value.role()));
         if (accessByOrganization.size() != requestedAccess.size()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "duplicate_organization_access",
-                    "Cada organização deve aparecer apenas uma vez.");
+                    "Each organization must appear only once.");
         }
         return accessByOrganization;
     }
@@ -194,11 +194,11 @@ public class PlatformAdministrationService {
         organizations.findAllById(organizationIds).forEach(value -> selected.put(value.getId(), value));
         if (selected.size() != organizationIds.size()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "organization_not_found",
-                    "Uma das organizações selecionadas não existe.");
+                    "One of the selected organizations does not exist.");
         }
         if (selected.values().stream().anyMatch(value -> value.getStatus() != OrganizationStatus.ACTIVE)) {
             throw new ApiException(HttpStatus.CONFLICT, "organization_suspended",
-                    "Não é possível criar acesso para uma organização suspensa.");
+                    "Unable to create access to a suspended organization.");
         }
         return selected;
     }

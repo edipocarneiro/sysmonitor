@@ -35,19 +35,19 @@ public class IngestionPayloadFilter extends OncePerRequestFilter {
         boolean gzip = encoding != null && "gzip".equals(encoding.toLowerCase(Locale.ROOT).trim());
         if (encoding != null && !encoding.isBlank() && !gzip && !"identity".equalsIgnoreCase(encoding)) {
             problem(request, response, 415, "content_encoding_unsupported",
-                    "Use Content-Encoding gzip ou identity.");
+                    "Use Content-Encoding gzip or identity.");
             return;
         }
         try (InputStream source = gzip ? new GZIPInputStream(request.getInputStream()) : request.getInputStream()) {
             byte[] body = source.readNBytes(MAX_BYTES + 1);
             if (body.length > MAX_BYTES) {
                 problem(request, response, 413, "payload_too_large",
-                        "O corpo da requisição excede 1 MiB após descompressão.");
+                        "The body of the request exceeds 1 MiB after decompression.");
                 return;
             }
             filterChain.doFilter(new BufferedRequest(request, body), response);
         } catch (java.util.zip.ZipException exception) {
-            problem(request, response, 400, "invalid_gzip", "O corpo gzip é inválido.");
+            problem(request, response, 400, "invalid_gzip", "The gzip body is invalid.");
         }
     }
 

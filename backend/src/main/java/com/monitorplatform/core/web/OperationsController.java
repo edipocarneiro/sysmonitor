@@ -61,7 +61,7 @@ public class OperationsController {
             Authentication auth, HttpServletRequest request) {
         return alerts.notifications(tenant(slug,auth,request,MembershipRole.VIEWER), page, size, status, destination, from, to);
     }
-    private UUID tenant(String slug,Authentication auth,HttpServletRequest request,MembershipRole role){return access.require(slug,principal(auth),request.getSession(),role).organization().getId();}private AuthenticatedUser principal(Authentication auth){if(auth==null||!(auth.getPrincipal() instanceof AuthenticatedUser user))throw new ApiException(HttpStatus.UNAUTHORIZED,"authentication_required","Autenticação necessária.");return user;}
+    private UUID tenant(String slug,Authentication auth,HttpServletRequest request,MembershipRole role){return access.require(slug,principal(auth),request.getSession(),role).organization().getId();}private AuthenticatedUser principal(Authentication auth){if(auth==null||!(auth.getPrincipal() instanceof AuthenticatedUser user))throw new ApiException(HttpStatus.UNAUTHORIZED,"authentication_required","Authentication required.");return user;}
     public record IncidentStatusRequest(@NotNull IncidentService.Status status,@Size(max=1000)String cause){}
     public record ChannelRequest(@NotBlank@Size(max=160)String name,@NotNull AlertService.ChannelType type,@NotBlank@Size(max=2000)String destination,@Size(max=2000)String secret,boolean enabled,boolean callMeBotEnabled,@Size(max=40)String callMeBotPhone,@Size(max=200)String callMeBotApiKey){AlertService.ChannelInput input(){return new AlertService.ChannelInput(name,type,destination,secret,enabled,callMeBotEnabled,callMeBotPhone,callMeBotApiKey);}}
     public record TelegramDiscoveryRequest(@NotBlank@Size(max=200)String token){}

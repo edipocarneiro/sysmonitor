@@ -46,9 +46,9 @@ public class TenantAccessService {
         if (user.platformRole() != PlatformRole.PLATFORM_ADMIN) throw denied();
         Organization organization = organizations.findById(organizationId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "organization_not_found",
-                        "Organização não encontrada."));
+                        "Organization not found."));
         if (organization.getStatus() != OrganizationStatus.ACTIVE) {
-            throw new ApiException(HttpStatus.CONFLICT, "organization_suspended", "A organização está suspensa.");
+            throw new ApiException(HttpStatus.CONFLICT, "organization_suspended", "The organization is suspended.");
         }
         Set<UUID> ids = platformTenants(session);
         ids.add(organizationId);
@@ -67,7 +67,7 @@ public class TenantAccessService {
         return switch (role) { case VIEWER -> 1; case OPERATOR -> 2; case ADMIN -> 3; };
     }
     private ApiException denied() {
-        return new ApiException(HttpStatus.FORBIDDEN, "tenant_access_denied", "Acesso à organização negado.");
+        return new ApiException(HttpStatus.FORBIDDEN, "tenant_access_denied", "Access to the organization denied.");
     }
     public record TenantAccess(Organization organization, MembershipRole role, boolean platformEntry) {}
 }

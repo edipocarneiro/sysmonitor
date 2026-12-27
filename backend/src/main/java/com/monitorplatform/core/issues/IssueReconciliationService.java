@@ -165,7 +165,7 @@ public class IssueReconciliationService {
 
     private String title(String exceptionType, String message) {
         String value = exceptionType == null ? message : exceptionType;
-        if (value == null || value.isBlank()) return "Erro sem título";
+        if (value == null || value.isBlank()) return "Untitled error";
         String compact = value.trim().replaceAll("\\s+", " ");
         return compact.length() <= 200 ? compact : compact.substring(0, 200);
     }

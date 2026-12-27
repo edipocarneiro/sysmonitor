@@ -36,9 +36,9 @@ class EventQueryServiceTests {
 
     @Test
     void scopesQueryByTenantEnrichesRowsAndReturnsOpaqueCursor() {
-        MonitoredSystem system = new MonitoredSystem(organizationId, "Catálogo", "catalog",
+        MonitoredSystem system = new MonitoredSystem(organizationId, "Catalog", "catalog",
                 null, SystemCriticality.HIGH);
-        Environment environment = new Environment(organizationId, system.getId(), "Produção",
+        Environment environment = new Environment(organizationId, system.getId(), "Production",
                 EnvironmentType.PRODUCTION);
         when(systems.findByIdAndOrganizationId(system.getId(), organizationId)).thenReturn(Optional.of(system));
         when(environments.findByIdAndOrganizationId(environment.getId(), organizationId)).thenReturn(Optional.of(environment));
@@ -57,8 +57,8 @@ class EventQueryServiceTests {
         assertThat(page.items()).hasSize(2);
         assertThat(page.hasMore()).isTrue();
         assertThat(page.nextCursor()).isNotBlank();
-        assertThat(page.items().getFirst().system().name()).isEqualTo("Catálogo");
-        assertThat(page.items().getFirst().environment().name()).isEqualTo("Produção");
+        assertThat(page.items().getFirst().system().name()).isEqualTo("Catalog");
+        assertThat(page.items().getFirst().environment().name()).isEqualTo("Production");
         ArgumentCaptor<Map<String, String>> parameters = ArgumentCaptor.forClass(Map.class);
         verify(clickHouse).query(argThat(sql -> sql.contains("organization_id = {organizationId:UUID}")
                         && sql.contains("toString(id) AS event_uuid")
@@ -93,9 +93,9 @@ class EventQueryServiceTests {
 
     @Test
     void detailKeepsUuidColumnsDistinctFromTextAliases() {
-        MonitoredSystem system = new MonitoredSystem(organizationId, "Catálogo", "catalog",
+        MonitoredSystem system = new MonitoredSystem(organizationId, "Catalog", "catalog",
                 null, SystemCriticality.HIGH);
-        Environment environment = new Environment(organizationId, system.getId(), "Produção",
+        Environment environment = new Environment(organizationId, system.getId(), "Production",
                 EnvironmentType.PRODUCTION);
         UUID eventId = UUID.randomUUID();
         when(environments.findByIdAndOrganizationId(environment.getId(), organizationId))
