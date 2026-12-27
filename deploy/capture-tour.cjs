@@ -19,7 +19,7 @@ async function capture() {
     const org = "/org/demoworks";
     const screens = [
       ["dashboard", "/dashboard", 1330],
-      ["incidents", org, 880],
+      ["incidents", org, 1240],
       ["investigation", snapshot, 1160],
       ["impact", snapshot + "&mode=map", 1270],
       ["server", org + "/servers/" + server, 1075],
@@ -37,19 +37,39 @@ async function capture() {
         await page.evaluate(dark => localStorage.setItem("monitor:theme", dark ? "dark" : "light"),
           name === "server" || (mobile && name === "investigation"));
         await page.goto(path, { waitUntil: "networkidle" });
+        await page.evaluate(() => document.fonts.ready);
+        const body = await page.locator("body").innerText();
+        const evidence = {
+          dashboard: ["Northwind", "Invoice queue unavailable", "DemoWorks", "No sources configured"],
+          incidents: ["Orders database unavailable", "6 min 41 s", "Collection by source"],
+          investigation: ["8 of 14 checks failed", "Orders database", "Order portal"],
+          impact: ["Impact map", "Catalog server", "Order portal"],
+          server: ["webadmin.service", "3.5%", "Resource usage over time"],
+        };
+        for (const phrase of evidence[name]) {
+          if (!body.toLowerCase().includes(phrase.toLowerCase())) errors.push(id + " missing " + phrase);
+        }
         if (name === "server") {
           const week = page.getByRole("button", { name: "7 days", exact: true });
-          if (await week.isVisible()) {
-            await week.click();
-            await page.waitForLoadState("networkidle");
+          if (await week.getAttribute("aria-pressed") !== "true") errors.push(id + " history period");
+        }
+        if (name === "investigation") {
+          const board = page.locator(".replay");
+          assert.equal(await board.getByRole("slider", { name: "Investigation time" }).inputValue(), "6");
+          const visible = await board.locator(".status-band, .laneName").evaluateAll(nodes =>
+            nodes.filter(node => {
+              const r = node.getBoundingClientRect();
+              return r.width && r.height && r.top >= 0 && r.bottom <= innerHeight;
+            }).map(node => node.matches(".status-band") ? "chart" : node.textContent));
+          for (const label of ["chart", "Orders database", "Order portal"]) {
+            if (!visible.some(text => text.includes(label))) errors.push(id + " outside viewport: " + label);
           }
         }
-        await page.evaluate(() => document.fonts.ready);
         const width = await page.evaluate(() => document.documentElement.scrollWidth);
         console.log(id, width);
         if (width > page.viewportSize().width + 1) errors.push(id + " overflow");
         await page.screenshot({ path: "tour/" + id + ".png", animations: "disabled" });
-        if (mobile) await page.screenshot({ path: "tour/" + id + "-full.png", fullPage: true, animations: "disabled" });
+        if (mobile || name === "server" || name === "incidents") await page.screenshot({ path: "tour/" + id + "-full.png", fullPage: true, animations: "disabled" });
       }
     }
     assert.deepEqual(errors, []);
