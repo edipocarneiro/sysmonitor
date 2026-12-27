@@ -1,43 +1,87 @@
 # SysMonitor
 
-Plataforma de observabilidade para acompanhar aplicações e servidores, detectar falhas e investigar incidentes. A interface permite comparar fontes no mesmo intervalo e distinguir uma falha registrada de uma lacuna de coleta.
+SysMonitor helps an on-call engineer answer three questions during an outage. Which service failed first? What else was affected? When did the checks start passing again?
 
 **Java 21 · Spring Boot · Next.js · TypeScript · Go · PostgreSQL · ClickHouse · Redis**
 
-Esta edição pública é uma demonstração independente. Começa com uma organização vazia e um administrador local. Os dados de testes são fictícios. A publicação de novas versões é manual.
+[Product tour](#product-tour) · [Code guide](#code-guide) · [Architecture](#architecture) · [Run locally](#run-locally) · [Developer checks](#developer-checks)
 
-## Por onde começar a avaliação
+## Product tour
 
-| Pergunta | Onde explorar |
+These screenshots show the application running against fictional test data. The labels were translated into English for this tour. The installed interface is in Brazilian Portuguese. Each scenario is independent. Select an image to inspect it at full size.
+
+### Investigate an outage
+
+The orders database starts failing at **15:03**. The order portal follows two minutes later. At 15:06, both checks are failing, but the application still reports events. The hatched interval at 15:02 marks a missing sample. It does not count toward the eight failed checks.
+
+[![Investigation timeline showing eight failed database checks out of fourteen and a later HTTP failure](docs/screenshots/investigation.png)](docs/screenshots/investigation.png)
+
+### Trace the impact
+
+At the same point in time, the impact map connects the production environment to its server, monitors and event stream. The database and portal are both red. This tells the operator where to look next without assuming that one failure caused the other.
+
+[![Impact map showing two failing monitors and a reporting server and event stream](docs/screenshots/impact.png)](docs/screenshots/impact.png)
+
+### Check the fleet
+
+The dashboard separates service failures from gaps in monitoring coverage. DemoWorks has an active critical incident and one delayed source. Delta has no configured sources, so its health cannot be inferred from the absence of alerts.
+
+[![Fleet overview comparing incident status and signal coverage across four fictional organizations](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png)
+
+### Inspect a server
+
+The catalog server has a failed service and only **3.5% of its inodes free**, even though disk space usage is just 30%. The resource history below the current readings helps distinguish a sustained problem from a brief spike.
+
+[![Dark server detail view with a failed service, low free inode count and seven days of CPU, memory and disk readings](docs/screenshots/server.png)](docs/screenshots/server.png)
+
+### Review resolved incidents
+
+A quiet dashboard can hide a recurring issue. In this example the same TCP monitor triggered two critical incidents in 24 hours. Both have been resolved. The longest lasted 16 seconds.
+
+[![Organization overview grouping two resolved incidents by source and severity](docs/screenshots/incidents.png)](docs/screenshots/incidents.png)
+
+### Investigate on mobile
+
+The expanded chart, selected reading and both monitor names fit in a 390-pixel-wide viewport. The **Evidence** shortcut jumps to the selected reading without losing the timestamp.
+
+<p align="center">
+  <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="320" alt="Mobile investigation in dark mode with the chart expanded and two source timelines at 15:06"></a>
+</p>
+
+## Code guide
+
+| Engineering question | Start here |
 | --- | --- |
-| Como uma falha vira incidente? | [Verificações e workers](backend/src/main/java/com/monitorplatform/core/monitoring) e [operações](backend/src/main/java/com/monitorplatform/core/operations) |
-| Como comparar serviços no tempo? | [Investigação](frontend/src/components/investigation-board.tsx) e [tratamento das séries](frontend/src/lib/investigation.ts) |
-| Como separar dados transacionais e telemetria? | [Migrações PostgreSQL e ClickHouse](backend/src/main/resources/db) |
-| Como o servidor envia métricas? | [Agente Go](agent/internal/agent) e [inventário](backend/src/main/java/com/monitorplatform/core/inventory) |
-| Como verificar o comportamento da interface? | [Testes Playwright](frontend/e2e) com dados simulados e cenários de acessibilidade |
+| How does a failed check become an incident? | [Monitoring workers](backend/src/main/java/com/monitorplatform/core/monitoring) and [incident handling](backend/src/main/java/com/monitorplatform/core/operations) |
+| How are readings aligned across sources? | [Time series logic](frontend/src/lib/investigation.ts) and [investigation board](frontend/src/components/investigation-board.tsx) |
+| How are configuration and historical samples stored? | [PostgreSQL and ClickHouse migrations](backend/src/main/resources/db) |
+| How does the server agent report telemetry? | [Go agent](agent/internal/agent) and [inventory services](backend/src/main/java/com/monitorplatform/core/inventory) |
+| How are navigation, responsive layouts and accessibility tested? | [Playwright scenarios and synthetic fixtures](frontend/e2e) |
 
-## Arquitetura
+## Architecture
 
 ~~~mermaid
 flowchart LR
-  Browser[Navegador] --> Web[Next.js]
-  Web -->|/api| API[Spring Boot]
-  Agent[Agente Go opcional] --> API
-  API --> Redis[Redis / sessões]
-  API --> PG[PostgreSQL / configuração e incidentes]
-  API --> CH[ClickHouse / séries e eventos]
-  Worker[Worker Java] --> PG
+  Browser[Browser] --> Web[Next.js]
+  Web -->|/api| API[Spring Boot API]
+  Agent[Optional Go agent] --> API
+  API --> Redis[Redis / sessions]
+  API --> PG[PostgreSQL / configuration and incidents]
+  API --> CH[ClickHouse / time series and events]
+  Worker[Java worker] --> PG
   Worker --> CH
-  Worker --> Targets[Serviços HTTP e TCP]
+  Worker --> Targets[HTTP and TCP targets]
 ~~~
 
-A API e o worker usam o mesmo código Java em processos separados. O worker executa verificações em segundo plano. O PostgreSQL mantém usuários, organizações e regras. O ClickHouse guarda o histórico de leituras para investigação. O navegador usa o proxy do Next.js para chamar a API na mesma origem.
+The API and worker share a Java codebase and run as separate processes. The worker checks targets in the background. PostgreSQL stores users, organizations and monitoring rules. ClickHouse stores historical observations. The browser sends same-origin requests through the Next.js proxy.
 
-## Instalação local
+## Run locally
 
-Use Git, Docker com Compose v2 ou superior e Python 3.9+ para gerar a configuração. No Windows, inicie o Docker Desktop em modo de contêineres Linux. A primeira compilação precisa de internet para baixar imagens, dependências e fontes. O modo Docker dispensa Java, Go e Node instalados no host.
+This public edition is a standalone demo. A fresh installation starts with one local administrator and an empty organization. The screenshot scenarios are test fixtures and are not loaded into the database. Public releases are updated manually.
 
-### 1. Obtenha o projeto
+**Prerequisites** include Git, Docker with Compose v2 or later and Python 3.9+ to generate the local settings. On Windows, start Docker Desktop in Linux container mode. The first build downloads images, dependencies and fonts. Docker supplies the application runtimes.
+
+### 1. Clone the repository
 
 ~~~sh
 git clone https://github.com/edipocarneiro/sysmonitor.git
@@ -45,19 +89,19 @@ cd sysmonitor
 docker compose version
 ~~~
 
-### 2. Crie os segredos locais
+### 2. Generate local credentials
 
 ~~~sh
 python3 init_demo.py
 ~~~
 
-No Windows, use **py -3 init_demo.py**. O script usa apenas a biblioteca padrão, lê [.env.example](.env.example) e cria um arquivo local **.env**. Gera senhas independentes para PostgreSQL, ClickHouse e administrador, além da chave de 32 bytes usada para cifrar os segredos de alertas. Ele recusa sobrescrever um arquivo existente.
+On Windows, use `py -3 init_demo.py`. The script uses the Python standard library and [.env.example](.env.example) to create a local `.env` file. It generates separate passwords for PostgreSQL, ClickHouse and the administrator, plus a 32-byte key for encrypting alert credentials. It will not overwrite an existing file.
 
-Guarde o arquivo em local privado. Não o envie ao Git nem compartilhe sua saída. Preserve a chave e as senhas dos bancos enquanto os volumes existirem.
+Keep this file private. Preserve the database passwords and encryption key for as long as you keep the data volumes.
 
-### 3. Inicie os serviços
+### 3. Start the services
 
-Na raiz do projeto, execute os comandos abaixo. Mantenha o mesmo diretório para os demais comandos Docker.
+Run the Docker commands from the repository root.
 
 ~~~sh
 docker compose --env-file .env -f deploy/docker-compose.yml config --quiet
@@ -65,54 +109,57 @@ docker compose --env-file .env -f deploy/docker-compose.yml up -d --build
 docker compose --env-file .env -f deploy/docker-compose.yml ps
 ~~~
 
-O Compose inicia PostgreSQL, Redis, ClickHouse, backend, monitor-worker e frontend. As migrações rodam durante a inicialização. Aguarde a [prontidão da API](http://localhost:8080/actuator/health/readiness) indicar **UP**.
+Compose starts PostgreSQL, Redis, ClickHouse, the API, the monitoring worker and the frontend. Migrations run at startup. Wait for the [API readiness endpoint](http://localhost:8080/actuator/health/readiness) to report `UP`.
 
-### 4. Entre no painel
+### 4. Sign in
 
-1. Abra [localhost:3000/login](http://localhost:3000/login).
-2. Use o e-mail **admin@example.test** e a senha gerada na variável **APP_BOOTSTRAP_ADMIN_PASSWORD** do seu arquivo local.
-3. Troque a senha quando solicitado e entre na organização **Demo**.
-4. No arquivo local, defina **APP_BOOTSTRAP_ENABLED=false** e deixe **APP_BOOTSTRAP_ADMIN_PASSWORD=** vazio. Aplique a mudança com o comando abaixo. O usuário criado permanece no banco.
+1. Open [localhost:3000/login](http://localhost:3000/login).
+2. Sign in as `admin@example.test` using the generated `APP_BOOTSTRAP_ADMIN_PASSWORD` from your local file.
+3. Change the password when prompted and open the **Demo** organization.
+4. Set `APP_BOOTSTRAP_ENABLED=false` and clear the value of `APP_BOOTSTRAP_ADMIN_PASSWORD` in `.env`. Apply the change below. The account remains in PostgreSQL.
 
 ~~~sh
 docker compose --env-file .env -f deploy/docker-compose.yml up -d --no-deps backend
 ~~~
 
-### 5. Produza a primeira leitura
+### 5. Send a first reading
 
-Cadastre um sistema e um ambiente de demonstração. Crie um heartbeat para representar uma tarefa agendada e guarde o token exibido. Para enviar uma leitura, execute o exemplo abaixo com Python no terminal interativo. O token será solicitado sem eco e não entrará no histórico de comandos.
+Create a system and a demo environment. Add a heartbeat to represent a scheduled task and keep the generated token private. Run the following snippet in a Python interpreter. The hidden prompt keeps the token out of command history.
 
 ~~~python
 from getpass import getpass
 from urllib.request import Request, urlopen
 
-request = Request("http://localhost:8080/api/v1/heartbeat", method="POST",
-                  headers={"X-Heartbeat-Token": getpass("Token do heartbeat: ")})
+request = Request(
+    "http://localhost:8080/api/v1/heartbeat",
+    method="POST",
+    headers={"X-Heartbeat-Token": getpass("Heartbeat token: ")},
+)
 with urlopen(request, timeout=5) as response:
     print(response.status)
 ~~~
 
-A resposta esperada é **202**. Confira a última leitura no painel. Em Investigação, selecione a janela de 15 minutos, escolha a fonte e percorra a linha do tempo. Intervalos sem coleta aparecem separados dos intervalos com falha. Para comparar duas fontes, repita com outro heartbeat e fixe os dois na visão Plantão.
+Expect HTTP **202**. Check the latest reading on the dashboard. Open Investigation, choose the 15-minute window and move through the timeline. To compare two sources, repeat the exercise with a second heartbeat and pin both sources in the timeline.
 
-O agente Go é opcional e requer um endpoint HTTPS e credencial própria. Nenhum servidor externo precisa ser conectado para avaliar a aplicação. Alertas externos exigem configuração separada.
+The optional Go agent requires an HTTPS endpoint and its own credential. You can evaluate the demo without connecting an external server. External notifications require separate configuration.
 
-## Diagnóstico e encerramento
+## Troubleshooting and shutdown
 
 ~~~sh
 docker compose --env-file .env -f deploy/docker-compose.yml logs --tail 80 backend monitor-worker frontend
 docker compose --env-file .env -f deploy/docker-compose.yml down
 ~~~
 
-O segundo comando para a aplicação e preserva os volumes. Para voltar, execute novamente o comando de inicialização. Revise os logs antes de compartilhá-los.
+The second command stops the stack and keeps the data volumes. Run the startup command again to resume. Review logs for sensitive information before sharing them.
 
-- **Porta ocupada** — libere 3000 e 8080 antes da inicialização.
-- **Login indisponível** — aguarde a prontidão da API. Em um banco existente, a senha inicial não redefine a senha do administrador.
-- **Sem leituras** — confira o worker, a organização, o ambiente selecionado e a janela de tempo.
-- **Falha na compilação de fontes** — verifique a conectividade do Docker com o Google Fonts.
+- **Port conflict** — free ports 3000 and 8080 before startup.
+- **Sign-in fails** — check API readiness. The bootstrap password does not reset an existing administrator account.
+- **No readings** — check the worker, organization, selected environment and time window.
+- **Font download fails** — check whether Docker can reach Google Fonts.
 
-## Verificações de desenvolvimento
+## Developer checks
 
-Os comandos abaixo são independentes e partem da raiz. Use Java 21+, Node.js 22 e Go 1.23+ para os respectivos módulos. No Windows, use mvnw.cmd no lugar de ./mvnw.
+For native development, use Java 21+, Node.js 22 and Go 1.23+. Start in the repository root. On Windows, replace `./mvnw` with `.\mvnw.cmd`.
 
 ~~~sh
 cd backend
@@ -129,8 +176,8 @@ go test ./internal/agent -run TestLoadConfig
 go vet ./...
 ~~~
 
-## Limites da demonstração
+The manual [Local demo workflow](.github/workflows/demo.yml) builds the stack on Linux with disposable credentials. It checks all six services, API readiness, the login page and authentication through the frontend proxy.
 
-A configuração local usa HTTP em loopback e cookies de desenvolvimento. Os bancos não publicam portas no host. Não exponha esse Compose à internet. Use apenas alvos de monitoramento autorizados e dados fictícios. Uma implantação real exige revisão de TLS, gestão de segredos, isolamento de rede, retenção e recuperação de dados.
+## Demo boundaries
 
-O fluxo manual [Local demo](.github/workflows/demo.yml) monta o ambiente em Linux com configuração descartável, confere os seis serviços, a prontidão, a página de login e o proxy da API.
+The local configuration uses HTTP on loopback and development cookies. The databases expose no host ports. Keep this Compose stack off the public internet. Use synthetic data and monitor only authorized targets. A production deployment requires a separate review of TLS, secret management, network isolation, data retention and recovery.
