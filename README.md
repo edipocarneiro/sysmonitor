@@ -8,11 +8,11 @@ SysMonitor helps an on-call engineer answer three questions during an outage. Wh
 
 ## Product tour
 
-These screenshots show the application running against fictional test data. The local installation uses the same English interface shown here. Each scenario is independent. Select an image to inspect it at full size.
+These screenshots come from one [guided installation](#run-locally) with fictional data. To explore the same incident, run `python3 init_demo.py --with-data` and open the snapshot link after signing in. Your clock times will differ. Select any image to inspect it at full size.
 
 ### Investigate an outage
 
-The orders database starts failing at **15:03**. The order portal follows two minutes later. At 15:06, both checks are failing, but the application still reports events. The hatched interval at 15:02 marks a missing sample. It does not count toward the eight failed checks.
+Three minutes into the 15-minute window, the orders database starts failing. The order portal follows two minutes later. The snapshot opens at **minute 6**, when both checks are failing but the application still reports events. The hatched gap at minute 2 is a missing sample. Of the 14 database checks that ran, eight failed.
 
 [![Investigation timeline showing eight failed database checks out of fourteen and a later HTTP failure](docs/screenshots/investigation.png)](docs/screenshots/investigation.png)
 
@@ -24,9 +24,9 @@ At the same point in time, the impact map connects the production environment to
 
 ### Check the fleet
 
-The dashboard separates service failures from gaps in monitoring coverage. DemoWorks has an active critical incident and one delayed source. Delta has no configured sources, so its health cannot be inferred from the absence of alerts.
+Northwind has an open critical incident affecting its invoice queue. DemoWorks has recovered from two incidents. Demo has no configured sources, so the absence of alerts tells us nothing about its health.
 
-[![Fleet overview comparing incident status and signal coverage across four fictional organizations](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png)
+[![Fleet overview comparing incident status and signal coverage across three fictional organizations](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png)
 
 ### Inspect a server
 
@@ -36,16 +36,16 @@ The catalog server has a failed service and only **3.5% of its inodes free**, ev
 
 ### Review resolved incidents
 
-A quiet dashboard can hide a recurring issue. In this example the same TCP monitor triggered two critical incidents in 24 hours. Both have been resolved. The longest lasted 16 seconds.
+DemoWorks has no active incidents. In the last 24 hours, the same TCP monitor triggered two critical incidents. The longer one lasted **6 min 41 s**. Expand **Orders database unavailable** to inspect both occurrences.
 
 [![Organization overview grouping two resolved incidents by source and severity](docs/screenshots/incidents.png)](docs/screenshots/incidents.png)
 
 ### Investigate on mobile
 
-The expanded chart, selected reading and both monitor names fit in a 390-pixel-wide viewport. The **Evidence** shortcut jumps to the selected reading without losing the timestamp.
+At **390 × 816**, the expanded chart and both monitor names fit on the first screen. Select **Evidence** to jump to the reading for the selected minute. To match the server and mobile screenshots, enable **Dark theme** in the account menu.
 
 <p align="center">
-  <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="320" alt="Mobile investigation in dark mode with the chart expanded and two source timelines at 15:06"></a>
+  <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="320" alt="Mobile investigation in dark mode with the chart expanded and two source timelines at minute 6"></a>
 </p>
 
 ## Code guide
@@ -108,7 +108,7 @@ On Windows use `py -3 init_demo.py --with-data`. Save the **snapshot URL** print
 | DemoWorks → Servers → Catalog server | Select **7 days** to see the CPU spike. Inspect the failed service and free inodes. |
 | DemoWorks → Overview | Expand the two resolved incidents for the same source in the last 24 hours. |
 
-The guided tour uses real database records with fictional values. It combines the independent screenshot scenarios into one smaller installation. Times follow the installation clock and your time zone. The snapshot is static. Live views age naturally, so use the saved link to revisit the incident. No agent or notification credentials are created. Sample checks use reserved `.invalid` domains and are scheduled far in the future.
+The guided tour uses real database records with fictional values. All six screenshots use this data. Times follow the installation clock and your time zone. The snapshot is static. Live views age naturally, so use the saved link to revisit the incident. No agent or notification credentials are created. Sample checks use reserved `.invalid` domains and are scheduled far in the future.
 
 To print the link again, run `python3 deploy/sample_data.py` with the same stack running. This also retries an interrupted load on a fresh Demo installation without duplicating records. If the build stopped before startup, run step 3 first. The loader adds two organizations to the default single-organization demo and refuses unrelated multi-organization installations. Use it only on a fresh local demo. Never delete existing volumes to switch modes.
 
@@ -202,7 +202,7 @@ go test ./internal/agent -run TestLoadConfig
 go vet ./...
 ~~~
 
-The manual [Local demo workflow](.github/workflows/demo.yml) builds the stack on Linux with disposable credentials. It checks all six services, API readiness, password rotation, login through the frontend proxy, repeatable sample loading and the investigation timeline through the authenticated API.
+The manual [Local demo workflow](.github/workflows/demo.yml) builds the stack on Linux with disposable credentials. It checks all six services, API readiness, password rotation, login through the frontend proxy, repeatable sample loading and the investigation timeline through the authenticated API. It then signs in with Chromium, checks the five tour views at desktop and phone widths, and saves screenshots in the `tour` artifact for three days.
 
 ## Demo boundaries
 
