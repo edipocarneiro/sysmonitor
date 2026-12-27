@@ -1,0 +1,49 @@
+# Java
+target/
+*.class
+.idea/
+*.iml
+
+# Node
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+frontend/test-results/
+frontend/playwright-report/
+__pycache__/
+*.pyc
+
+# Go
+bin/
+agent/build/
+coverage.out
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Local analysis artifacts
+graphify-out/
+.impeccable/
+.deploy-artifacts/
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.dump
+*.bak
+*.tar.gz
+*.zip
+*.kubeconfig
+*.env

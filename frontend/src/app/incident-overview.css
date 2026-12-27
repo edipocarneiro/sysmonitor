@@ -1,0 +1,182 @@
+/* Shared landing view. Show incident severity and current state independently. */
+.incident-overview {
+  container: report / inline-size;
+  --reading: var(--foreground);
+  --quiet: var(--muted);
+  --space: clamp(20px, 2.6vw, 36px);
+  --good: #116647;
+  --alert: #a12e30;
+  --caution: #88510a;
+  --soft: #f5f8f6;
+  font-size:15px;
+  line-height:1.5;
+  color: var(--reading);
+  margin-bottom:30px;
+  overflow-wrap:anywhere;
+}
+[data-theme=dark] .incident-overview {
+  --good:#8be0b9;
+  --alert:#ffaaa6;
+  --caution:#ffd296;
+  --soft:#1f2e28;
+}
+.incident-overview [data-level=CRITICAL] {--level:var(--alert);--paint:#cb5554}
+.incident-overview [data-level=ERROR] {--level:var(--caution);--paint:#d39339}
+.incident-overview [data-level=WARNING] {--level:var(--quiet);--paint:#809293}
+.report-reader {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
+.incident-overview :is(button,a,select):focus-visible,.report-directory-controls button:focus-visible {outline:3px solid var(--accent);outline-offset:-3px}
+.incident-overview :is(h2,h3,p) {margin:0;line-height:1.35}
+.incident-overview svg {flex-shrink:0;width:18px;height:18px}
+.incident-overview select {width:auto; min-width:0; max-width:100%; min-height:42px; color:var(--reading); border:1px solid var(--control-border); background-color:var(--surface); padding:8px 10px; font-size:14px; font-weight:550; cursor:pointer}
+.incident-overview button {font:inherit; color:inherit; padding:0; background:none; border:0; cursor:pointer}
+.incident-overview :disabled {cursor:default; opacity:.45}
+.incident-overview a {color:var(--good);font-weight:600;text-underline-offset:4px}
+.incident-overview a:hover {text-decoration:underline}
+.report-sheet,.report-rows {background-color:var(--surface);border:1px solid var(--border);border-radius:14px}
+.report-now {display:flex;align-items:center;gap:18px;padding:var(--space);--state:var(--good)}
+.report-now[data-tone=urgent]{--state:var(--alert)}
+.report-now[data-tone=warning]{--state:var(--caution)}
+.report-now .report-state-icon {color:var(--state);width:46px;height:46px;stroke-width:1.75;align-self:flex-start; margin-top:3px}
+.report-headline {flex:1;min-width:0}
+.incident-overview .report-headline h2 {color:var(--reading);font-size:clamp(25px,2.9cqw,34px);letter-spacing:-.035em;line-height:1.18;font-weight:700;text-wrap:balance}
+.report-headline p,.report-headline .report-attention {margin-top:7px;color:var(--state);display:inline-flex;gap:8px;align-items:center;font-size:15px}
+.report-coverage {display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;font-size:14px;color:var(--quiet);margin-top:8px}
+.report-coverage b {font-weight:600;color:var(--caution)}
+.report-coverage a {text-decoration:underline}
+.report-shortcuts,.report-shortcuts a,.problem-actions,.problem-actions a,.report-pages,.report-pages button {display:flex;align-items:center;justify-content:center}
+.report-shortcuts,.problem-actions {gap:8px;flex-wrap:wrap}
+.report-shortcuts a,.problem-actions a {min-height:42px;gap:7px;border-radius:8px;padding:8px 12px;font-size:14px}
+.report-shortcuts a {border:1px solid var(--control-border);color:var(--reading);background:var(--surface)}
+.report-shortcuts a:hover,.problem-actions a:hover,.report-pages button:not(:disabled):hover {background-color:var(--surface-subtle);text-decoration:none}
+.report-organizations {display:grid;gap:12px;max-width:min(320px,100%)}
+.report-organizations label {min-width:0}
+.report-organizations select {width:100%}
+.report-history {padding:24px var(--space) 28px;border-top:1px solid var(--border)}
+.report-history-heading {display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap;color:var(--quiet);font-size:13px}
+.report-history-heading select {font-weight:650; font-size:15px; padding-left:0; min-height:34px; border:none;border-radius:4px}
+.report-history-heading select:hover {background-color:var(--soft)}
+.report-synopsis {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(248px,1fr);gap:24px 36px;align-items:center;margin-top:10px}
+.report-synopsis h3,.report-quiet h3 {font-size:clamp(19px,2.1cqw,25px);font-weight:650;letter-spacing:-.025em;color:var(--reading)}
+.report-synopsis p,.report-quiet p {color:var(--quiet);font-size:15px;margin-top:6px}
+.report-synopsis strong {color:var(--reading);font-weight:650;white-space:nowrap}
+.report-quiet {margin-top:8px}
+.report-unavailable {padding:16px var(--space);font-size:14px;color:var(--quiet)}
+.severity-scale {display:flex;width:100%;height:10px;gap:3px}
+.severity-scale i {background:var(--paint);min-width:3px;border-radius:3px}
+.severity-labels {display:flex;align-items:center;gap:4px 20px;margin-top:10px;flex-wrap:wrap}
+.severity-labels span {display:flex;align-items:center;gap:7px;color:var(--reading);font-size:14px;font-weight:560}
+.severity-labels i {width:9px;height:9px;border-radius:3px;background:var(--paint)}
+.report-list {margin-top:30px}
+.report-list-title {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.incident-overview .report-list-title h2 {font-size:21px;letter-spacing:-.025em;font-weight:680}
+.report-rows {overflow:clip}
+.problem-grid {display:grid; grid-template-columns:minmax(0,1fr) minmax(100px,12%) minmax(80px,9%) minmax(110px,13%) minmax(110px,14%) 20px; align-items:center; column-gap:16px}
+.report-columns {font-size:13px;color:var(--quiet);font-weight:600;padding:14px var(--space);background:var(--soft)}
+.report-problem {border-top:1px solid var(--border)}
+.report-problem .problem-toggle {padding:20px var(--space);text-align:left;width:100%;line-height:1.4;transition:background-color .18s}
+.problem-toggle:hover,.report-problem[data-expanded=true] .problem-toggle {background:var(--soft)}
+.problem-toggle>span {min-width:0}
+.problem-origin {display:grid;gap:5px}
+.problem-origin strong {font-size:16px;font-weight:650;letter-spacing:-.015em}
+.problem-origin small {font-size:14px;color:var(--quiet)}
+.problem-level,.problem-status {display:flex;align-items:center;gap:7px;font-size:14px;font-weight:620;color:var(--level)}
+.problem-status {color:var(--alert)}
+.problem-status[data-resolved=true] {color:var(--good);font-weight:550}
+.problem-repeats,.problem-duration {font-size:14px;font-variant-numeric:tabular-nums}
+.problem-duration span {display:none}
+.problem-more {color:var(--quiet);transition:transform .18s ease-out}
+.report-problem[data-expanded=true] .problem-more {transform:rotate(180deg)}
+.problem-history {padding:0 var(--space) 8px;background:var(--soft);animation:unfold-report .16s ease-out}
+@keyframes unfold-report {from {opacity:.35;transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.problem-history{animation:none}.problem-more,.report-problem .problem-toggle{transition:none}}
+.problem-record {display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--border);padding:16px 0;font-size:14px}
+.problem-record strong {display:flex;gap:8px;align-items:center;font-size:15px}
+.problem-record span {color:var(--quiet);display:block;margin-top:4px}
+.problem-actions {gap:5px;justify-content:flex-start}
+.problem-actions a:last-child {background:var(--accent);color:white}
+.problem-actions a:last-child:hover {background:#0e523b}
+[data-theme=dark] .problem-actions a:last-child {color:#09251a;background:#92dfbb}
+.report-pages {gap:16px;padding:10px;border-top:1px solid var(--border);font-size:14px;color:var(--quiet)}
+.report-pages button {min-width:44px;height:44px;border-radius:8px}
+.report-no-results {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:14px;padding:24px}
+.report-no-results button {text-decoration:underline}
+.report-recent {display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;margin:0;padding:4px 16px 16px}
+.report-recent svg {width:16px;height:16px}
+.org-overview .attention-board[data-simple=true] {display:block}
+.org-overview .attention-board[data-simple=true]>div:empty {display:none}
+.report-directory-controls {display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;color:var(--muted);margin:6px 0 12px;font-size:14px}
+.report-directory-controls button {color:var(--muted);background:transparent;border:0;padding:8px 4px;min-height:42px;cursor:pointer}
+.report-directory-controls button[aria-pressed=true],.report-directory-controls button:hover {color:var(--accent-strong);text-decoration:underline;text-underline-offset:4px}
+.report-directory-controls b {color:var(--foreground);margin-left:3px}
+@container report (max-width:910px){
+  .report-now {flex-wrap:wrap;align-items:flex-start;gap:16px}
+  .report-headline {flex-basis:calc(100% - 76px)}
+  .report-shortcuts,.report-organizations {margin-left:62px}
+  .report-organizations .report-shortcuts {margin-left:0}
+  .report-columns {display:none}
+  .report-problem:first-child {border:0}
+  .problem-toggle {display:flex;flex-wrap:wrap;gap:12px 20px;position:relative}
+  .problem-origin {flex-basis:100%;padding-right:24px}
+  .problem-more {position:absolute;right:var(--space);top:24px}
+  .problem-duration span {display:inline;color:var(--quiet)}
+  .problem-status {margin-left:auto}
+}
+@container report (max-width:700px){
+  .report-synopsis {grid-template-columns:1fr;gap:18px}
+  .report-synopsis p,.report-quiet p {font-size:14px}
+  .report-history {padding-block:16px 21px}
+  .report-history-heading {gap:4px 12px;font-size:12px}
+  .report-now {padding-block:20px}
+  .report-now .report-state-icon {width:30px;height:30px}
+  .report-headline {flex-basis:calc(100% - 48px)}
+  .report-shortcuts,.report-organizations {margin-left:0;justify-content:flex-start}
+  .report-list-title {margin-bottom:12px}
+  .incident-overview .report-list-title h2 {font-size:19px}
+  .report-history-heading select,.report-list-title select {min-height:40px}
+  .problem-actions a,.report-shortcuts a {min-height:44px}
+}
+@container report (max-width:490px){
+  .report-sheet,.report-list {--space:16px}
+  .report-now {gap:12px}
+  .report-now .report-state-icon {width:26px;height:26px;margin-top:1px}
+  .incident-overview .report-headline h2 {font-size:21px}
+  .report-headline .report-attention {font-size:14px}
+  .report-coverage {font-size:13px;gap:4px 9px}
+  .report-organizations,.report-shortcuts {width:100%;max-width:100%}
+  .report-shortcuts a {flex:1 1 auto;padding-inline:6px}
+  .report-list {margin-top:24px}
+  .report-list-title select {width:100%}
+  .report-history-heading {align-items:flex-start;flex-direction:column;gap:0}
+  .report-history-heading select {min-height:36px}
+  .report-problem .problem-toggle {display:grid;grid-template-columns:auto 1fr;gap:14px 12px;padding-block:18px}
+  .problem-origin {grid-column:1/-1}
+  .problem-level {grid-area:2 / 1}
+  .problem-status {grid-area:2 / 2}
+  .problem-repeats {grid-area:3 / 1}
+  .problem-duration {grid-area:3 / 2;justify-self:end}
+  .problem-actions {width:100%;gap:4px}
+  .problem-actions a {flex-grow:1;padding-inline:5px}
+  .problem-actions a:last-child {flex-basis:100%}
+}
+@media(max-width:620px){
+  .report-top .live-controls {width:100%}
+  .report-top .live-controls time {margin-right:auto}
+  .report-top .live-controls button {padding-inline:8px}
+  .report-top .live-controls select {max-width:120px}
+}
+
+.report-current-problem {display:flex;align-items:center;gap:6px;width:fit-content;margin-top:8px;font-size:16px}
+.incident-overview .report-current-problem {color:var(--state);text-decoration:underline}
+.record-times {min-width:0;max-width:100%}
+.record-times label {display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;font-weight:600}
+.record-times select {min-height:44px;font-variant-numeric:tabular-nums}
+.record-times span {overflow-wrap:anywhere}
+.report-rows:has(.report-columns) .report-problem:first-of-type{border-top-width:1px}
+.report-problem,#current-signals,#pending-sources,#organization-health-list {scroll-margin-top:125px}
+.report-top .live-controls button {min-height:44px}
+@container report (max-width:910px){
+  .report-rows:has(.report-columns) .report-problem:first-of-type{border-top:0}
+}
+
+.incident-overview .report-list-title h2 span {font-weight:500;color:var(--muted)}
+.app-frame .workspace .content .report-top h1 {font-size:clamp(23px,2.1vw,28px);letter-spacing:-.025em}

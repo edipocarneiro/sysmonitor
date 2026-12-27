@@ -1,0 +1,90 @@
+spring:
+  application:
+    name: monitor-core
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/monitor}
+    username: ${SPRING_DATASOURCE_USERNAME:monitor}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  session:
+    store-type: redis
+    timeout: 8h
+    data:
+      redis:
+        namespace: monitor:session
+        repository-type: indexed
+
+server:
+  address: ${SERVER_ADDRESS:0.0.0.0}
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  servlet:
+    session:
+      cookie:
+        name: ${SESSION_COOKIE_NAME:MONITOR_SESSION}
+        http-only: true
+        secure: ${SESSION_COOKIE_SECURE:false}
+        same-site: lax
+        path: /
+
+app:
+  security:
+    allowed-origins: ${APP_ALLOWED_ORIGINS:http://localhost:3000}
+    absolute-session-lifetime: 24h
+    max-sessions-per-user: 5
+    login-alert-bot-encrypted: ${APP_LOGIN_ALERT_BOT_ENCRYPTED:}
+    login-alert-chat-id: ${APP_LOGIN_ALERT_CHAT_ID:}
+  bootstrap:
+    enabled: ${APP_BOOTSTRAP_ENABLED:false}
+    admin-email: ${APP_BOOTSTRAP_ADMIN_EMAIL:}
+    admin-name: ${APP_BOOTSTRAP_ADMIN_NAME:}
+    admin-password: ${APP_BOOTSTRAP_ADMIN_PASSWORD:}
+    organization-slug: ${APP_BOOTSTRAP_ORG_SLUG:}
+    organization-name: ${APP_BOOTSTRAP_ORG_NAME:}
+  clickhouse:
+    enabled: ${CLICKHOUSE_ENABLED:false}
+    url: ${CLICKHOUSE_URL:http://localhost:8123}
+    database: ${CLICKHOUSE_DATABASE:monitor}
+    username: ${CLICKHOUSE_USERNAME:default}
+    password: ${CLICKHOUSE_PASSWORD:}
+    connect-timeout: ${CLICKHOUSE_CONNECT_TIMEOUT:1s}
+    request-timeout: ${CLICKHOUSE_REQUEST_TIMEOUT:3s}
+    migration-timeout: ${CLICKHOUSE_MIGRATION_TIMEOUT:15s}
+  ingestion:
+    rate-per-second: ${INGESTION_RATE_PER_SECOND:100}
+    burst: ${INGESTION_BURST:500}
+  monitor-worker:
+    enabled: ${MONITOR_WORKER_ENABLED:false}
+    worker-id: ${MONITOR_WORKER_ID:worker}
+    threads: ${MONITOR_WORKER_THREADS:4}
+    queue-capacity: ${MONITOR_WORKER_QUEUE_CAPACITY:100}
+    claim-limit: ${MONITOR_WORKER_CLAIM_LIMIT:20}
+    poll-delay: ${MONITOR_WORKER_POLL_DELAY:5s}
+  alerts:
+    encryption-key: ${APP_ALERT_ENCRYPTION_KEY:}
+    email-from: ${APP_ALERT_EMAIL_FROM:monitor@localhost}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+info:
+  app:
+    name: Monitor Platform Core API

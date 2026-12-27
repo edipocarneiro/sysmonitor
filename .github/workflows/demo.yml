@@ -1,0 +1,27 @@
+name: Local demo
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Generate ephemeral settings
+        run: |
+          python3 init_demo.py
+          docker compose --env-file .env -f deploy/docker-compose.yml config --quiet
+      - name: Build and start
+        run: docker compose --env-file .env -f deploy/docker-compose.yml up -d --build
+      - name: Verify readiness, login page and API proxy
+        run: |
+          curl --retry 25 --retry-connrefused --retry-delay 4 --max-time 5 -fsS http://localhost:8080/actuator/health/readiness | grep -q '"UP"'
+          curl -fsS http://localhost:3000/login -o /dev/null
+          curl -fsS http://localhost:3000/api/v1/auth/csrf -o /dev/null
+          test "$(docker compose --env-file .env -f deploy/docker-compose.yml ps --status running --services | wc -l)" -eq 6
+      - name: Show service status
+        if: always()
+        run: docker compose --env-file .env -f deploy/docker-compose.yml ps

@@ -1,0 +1,19 @@
+spring:
+  config:
+    activate:
+      on-profile: staging
+  data:
+    redis:
+      password: ${REDIS_PASSWORD}
+
+server:
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        name: __Host-monitor_session
+        secure: true
+
+app:
+  security:
+    allowed-origins: ${APP_ALLOWED_ORIGINS}
