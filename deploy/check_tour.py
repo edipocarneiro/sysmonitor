@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import subprocess
 import urllib.parse
 import urllib.request
 
@@ -49,3 +50,7 @@ if __name__ == "__main__":
     assert sum(r["count"] for r in data["samples"] if r["kind"] == "SERVER") == 15
     assert postgres("SELECT count(*) FROM organizations") == "3"
     print("Verified authentication, sample coverage, incident and impact links.")
+    server = next(s["id"] for s in data["sources"] if s["kind"] == "SERVER")
+    subprocess.run(["node", "deploy/capture-tour.cjs"], check=True, text=True,
+                   input=json.dumps(dict(email=env["APP_BOOTSTRAP_ADMIN_EMAIL"], password=new,
+                                         snapshot=url, server=server)))

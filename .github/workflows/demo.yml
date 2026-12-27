@@ -16,6 +16,11 @@ jobs:
           python3 init_demo.py --with-data | tee /tmp/install.log
           tail -1 /tmp/install.log > tour-url.txt
           python3 deploy/sample_data.py | tail -1 | diff - tour-url.txt
+      - name: Prepare Chromium
+        working-directory: frontend
+        run: |
+          npm ci --ignore-scripts
+          npx --no-install playwright install chromium --only-shell
       - name: Verify readiness, login page and API proxy
         run: |
           curl --retry 25 --retry-all-errors --retry-delay 4 --max-time 5 -fsS http://localhost:8080/actuator/health/readiness -o /tmp/ready.json
@@ -23,6 +28,12 @@ jobs:
           curl -fsS http://localhost:3000/login -o /dev/null
           python3 deploy/check_tour.py
           test "$(docker compose --env-file .env -f deploy/docker-compose.yml ps --status running --services | wc -l)" -eq 6
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tour
+          path: tour/*.png
+          retention-days: 3
       - name: Show service status
         if: always()
         run: docker compose --env-file .env -f deploy/docker-compose.yml ps
