@@ -19,6 +19,7 @@ async function capture() {
     const org = "/org/demoworks";
     const screens = [
       ["dashboard", "/dashboard", 1330],
+      ["security", org + "/security", 1160],
       ["incidents", org, 1240],
       ["investigation", snapshot, 1160],
       ["impact", snapshot + "&mode=map", 1270],
@@ -40,6 +41,7 @@ async function capture() {
         await page.evaluate(() => document.fonts.ready);
         const body = await page.locator("body").innerText();
         const evidence = {
+          security: ["Security center", "Simulation", "CVE-2099-"],
           dashboard: ["Northwind", "Invoice queue unavailable", "DemoWorks", "No sources configured"],
           incidents: ["Orders database unavailable", "6 min 41 s", "Collection by source"],
           investigation: ["8 of 14 checks failed", "Orders database", "Order portal"],

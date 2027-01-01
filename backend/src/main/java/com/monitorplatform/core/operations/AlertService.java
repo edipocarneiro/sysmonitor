@@ -201,11 +201,11 @@ public class AlertService {
         Timestamp databaseNow = Timestamp.from(now);
         boolean maintenance = Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM maintenance_windows WHERE organization_id=? AND starts_at<=? AND ends_at>?)", Boolean.class, org, databaseNow, databaseNow));
         for (RuleView rule : candidates) {
-            if (!recovery && occurrenceCount < rule.minimumOccurrences()) continue;
-            if (recovery && !rule.notifyRecovery()) continue;
+            String kind = SignalDecision.notification(recovery, occurrenceCount,
+                    rule.minimumOccurrences(), rule.notifyRecovery());
+            if (kind == null) continue;
             ChannelView channel = channel(org, rule.channelId());
             if (!channel.enabled()) continue;
-            String kind = recovery ? "RECOVERY" : "TRIGGER";
             boolean suppressed = maintenance || (rule.muteUntil() != null && rule.muteUntil().isAfter(now));
             int queued = 0;
             for (DeliveryProvider provider : deliveryProviders(channel)) {
@@ -241,6 +241,8 @@ public class AlertService {
     }
 
     private void validateRule(UUID org, RuleInput input) {
+        if (input.sourceType() == SourceType.CVENGINE) throw new ApiException(HttpStatus.BAD_REQUEST,
+                "invalid_alert_rule", "cvENGINE incidents are internal only.");
         if (input.name() == null || input.name().isBlank() || input.sourceType() == null || input.channelId() == null || input.minimumOccurrences() < 1 || input.cooldownSeconds() < 0 || input.cooldownSeconds() > 604800) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_alert_rule", "Enter a valid alert rule.");
         ChannelView target = channel(org, input.channelId());
         if (input.enabled() && !target.enabled()) throw new ApiException(HttpStatus.CONFLICT, "alert_rule_channel_disabled", "Activate the channel before you enable this rule.");
@@ -271,7 +273,7 @@ public class AlertService {
     public enum ChannelType { EMAIL, WEBHOOK, TELEGRAM }
     public enum DeliveryStatus { PENDING, RETRY, DELIVERED, SUPPRESSED, DEAD_LETTER }
     public enum DeliveryProvider { EMAIL, WEBHOOK, TELEGRAM, CALLMEBOT }
-    public enum SourceType { HTTP_MONITOR, TCP_MONITOR, HEARTBEAT, ISSUE, POWER, LOGIN_FAILURE, GATEWAY_HEALTH }
+    public enum SourceType { HTTP_MONITOR, TCP_MONITOR, HEARTBEAT, ISSUE, POWER, LOGIN_FAILURE, GATEWAY_HEALTH, CVENGINE }
     public enum ResourceType { PLATFORM, SERVER, APPLICATION }
     public record ChannelInput(String name, ChannelType type, String destination, String secret, boolean enabled, boolean callMeBotEnabled, String callMeBotPhone, String callMeBotApiKey) {}
     public record ChannelView(UUID id, String name, ChannelType type, String destination, boolean secretConfigured, boolean callMeBotEnabled, boolean callMeBotConfigured, String callMeBotPhoneHint, boolean enabled, Instant createdAt, Instant updatedAt) {}

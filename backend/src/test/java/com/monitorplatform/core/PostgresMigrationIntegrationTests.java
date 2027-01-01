@@ -42,7 +42,7 @@ class PostgresMigrationIntegrationTests {
 
         assertThat(schemaVersion).isEqualTo("1");
         assertThat(flyway.info().pending()).isEmpty();
-        assertThat(flyway.info().applied()).extracting(m -> m.getVersion().toString()).contains("1", "22");
+        assertThat(flyway.info().applied()).extracting(m -> m.getVersion().toString()).contains("1", "22", "23", "24");
         assertThat(successfulMigrations).isEqualTo(flyway.info().applied().length);
         Integer monitorTable = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'http_monitors'",

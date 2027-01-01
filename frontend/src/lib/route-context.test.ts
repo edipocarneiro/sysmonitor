@@ -6,6 +6,7 @@ describe("routeUiContext", () => {
     ["/dashboard", "Fleet overview"],
     ["/platform", "Global governance"],
     ["/org/demoworks/events", "Event query"],
+    ["/org/demoworks/security", "Security center"],
     ["/org/demoworks/servers/new", "Server registration"],
   ])("maps %s to contextual help", (pathname, helpTitle) => {
     expect(routeUiContext(pathname).helpTitle).toBe(helpTitle);
@@ -20,6 +21,13 @@ describe("routeUiContext", () => {
     for (const pathname of ["/dashboard", "/platform", "/settings", "/org/demoworks", "/org/demoworks/agents", "/org/demoworks/systems", "/org/demoworks/servers"]) {
       expect(routeUiContext(pathname).helpHref).not.toBe(pathname);
     }
+  });
+});
+
+describe("organizationDestination", () => {
+  it("opens security in a new tenant without carrying the old selection", () => {
+    expect(organizationDestination("/org/one/security", new URLSearchParams("system=demo"), "two"))
+      .toBe("/org/two/security");
   });
 });
 

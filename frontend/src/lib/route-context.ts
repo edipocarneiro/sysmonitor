@@ -27,6 +27,7 @@ export function routeUiContext(pathname: string): RouteUiContext {
   const slug = match[1];
   const section = match[2] ?? "";
   const base = `/org/${slug}`;
+  if (section === "security") return context("Security", "Security center", "Select Query cvENGINE to read findings from the linked project. Simulation uses fictional data.", "Back to organization", base);
   if (!section) return context("Overview", "Organization status", "Check signal coverage before interpreting metrics. Open the relevant evidence from the attention queue.", "Open operations center", `${base}/operations`);
   if (section === "investigation") return context("Investigation", "Investigation timeline", "Choose a time on the Timeline, inspect connections under Impact and open records under Sequence. Comparisons use the first interval in the window.", "Back to the organization", base);
   if (section === "operations") return context("Operations center", "Operational response", "Track incidents and configure TCP monitors, heartbeats and alerts. Copy the URL to share the current view.", "Open incidents", `${base}/operations?tab=incidents`);
@@ -51,6 +52,7 @@ export function organizationDestination(pathname: string, query: URLSearchParams
   const section = pathname.match(/^\/org\/[^/]+\/([^/]+)/)?.[1];
   const allowed: Record<string, string[]> = {
     investigation: ["period", "mode"],
+    security: [],
     operations: ["tab", "alert", "result", "from", "to", "severity", "status", "state", "order", "q"],
     events: ["q", "range", "level"], errors: ["q", "status"], monitors: ["state"],
     systems: ["q", "view"], servers: ["q", "view", "order", "collection"], agents: [],

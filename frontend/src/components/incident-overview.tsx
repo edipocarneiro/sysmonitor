@@ -21,7 +21,7 @@ import { apiFetch } from "@/lib/api";
 import { aggregateCoverage } from "@/lib/dashboard";
 import { formatCount } from "@/lib/format";
 import { investigationHref } from "@/lib/investigation";
-import { alertSourceLabels } from "@/lib/operations";
+import { incidentSourceLabels } from "@/lib/operations";
 import {
   currentState,
   duration,
@@ -343,7 +343,7 @@ function ProblemRow(props: RowProps) {
   const { latest } = problem;
   const resolved = latest.status === "RESOLVED";
   const { Icon, label } = severity[problem.severity];
-  const source = [organization, problem.systemName, alertSourceLabels[problem.sourceType]]
+  const source = [organization, problem.systemName, incidentSourceLabels[problem.sourceType]]
     .filter(Boolean)
     .join(" · ");
   return (

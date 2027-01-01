@@ -1,7 +1,20 @@
 package com.monitorplatform.core;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.when;
 
+import com.monitorplatform.core.identity.User;
+import com.monitorplatform.core.identity.UserRepository;
+import com.monitorplatform.core.operations.CvEngineSimulation;
+import com.monitorplatform.core.monitoring.MonitorNetworkPolicy;
+import com.monitorplatform.core.monitoring.PinnedHttpTransport;
+import com.monitorplatform.core.tenant.MembershipRole;
+import com.monitorplatform.core.tenant.MembershipStatus;
+import com.monitorplatform.core.tenant.Organization;
+import com.monitorplatform.core.tenant.OrganizationMembership;
+import com.monitorplatform.core.tenant.OrganizationMembershipRepository;
+import com.monitorplatform.core.tenant.OrganizationRepository;
 import java.io.ByteArrayOutputStream;
 import java.net.CookieManager;
 import java.net.CookiePolicy;
@@ -13,14 +26,19 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPOutputStream;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -30,6 +48,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.containers.wait.strategy.Wait;
+import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "app.bootstrap.enabled=true",
@@ -61,6 +80,9 @@ class PhaseThreeIntegrationTests {
 
     @DynamicPropertySource
     static void clickHouseProperties(DynamicPropertyRegistry registry) {
+        byte[] key = new byte[32];
+        new java.security.SecureRandom().nextBytes(key);
+        registry.add("app.alerts.encryption-key", () -> java.util.Base64.getEncoder().encodeToString(key));
         registry.add("app.clickhouse.enabled", () -> true);
         registry.add("app.clickhouse.url", () -> "http://" + clickHouse.getHost() + ":"
                 + clickHouse.getMappedPort(8123));
@@ -69,6 +91,14 @@ class PhaseThreeIntegrationTests {
     }
 
     @LocalServerPort int port;
+    @MockitoBean MonitorNetworkPolicy network;
+    @MockitoBean PinnedHttpTransport transport;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired OrganizationRepository organizations;
+    @Autowired UserRepository users;
+    @Autowired OrganizationMembershipRepository memberships;
+    @Autowired PasswordEncoder passwords;
+    @Autowired ObjectMapper mapper;
     private final CookieManager cookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
     private final HttpClient client = HttpClient.newBuilder().cookieHandler(cookies)
             .connectTimeout(Duration.ofSeconds(3)).build();
@@ -106,7 +136,8 @@ class PhaseThreeIntegrationTests {
                 event.replace("{\"orderId\":\"123\"}", "{\"password\":\"hidden\"}"),
                 null, secret).statusCode()).isEqualTo(400);
 
-        assertThat(clickHouseQuery("SELECT count() FROM monitor.events FINAL").trim()).isEqualTo("3");
+        assertThat(clickHouseQuery("SELECT count() FROM monitor.events FINAL WHERE environment_id = '"
+                + UUID.fromString(environmentId) + "'").trim()).isEqualTo("3");
         assertThat(clickHouseQuery("SELECT level, metadata, expires_at > received_at "
                 + "FROM monitor.events WHERE id = '" + clientEventId + "' FORMAT TSV")).contains(
                         "ERROR", "orderId", "1");
@@ -114,7 +145,171 @@ class PhaseThreeIntegrationTests {
                 .isEqualTo("1");
     }
 
+    @Test
+    void cvEngineFindingsStayWithinTheirOrganization() throws Exception {
+        Instant observedAt = Instant.now().minusSeconds(10);
+        var alpha = simulateFinding("demo-alpha", "new", observedAt);
+        var beta = simulateFinding("demo-beta", "resolved", observedAt);
+        assertThat(alpha.eventId()).isNotEqualTo(beta.eventId());
+        verifyIsolation(alpha, beta);
+        verifyIsolation(beta, alpha);
+        verifyConnection(alpha, beta);
+    }
+
+    private void verifyConnection(DemoTenant alpha, DemoTenant beta) throws Exception {
+        String route = alpha.root() + "/security/cvengine";
+        String other = beta.root() + "/security/cvengine";
+        String base = "https://reports.example.test";
+        String path = base + "/api/v1/me";
+        when(network.resolve(path)).thenReturn(new MonitorNetworkPolicy.ResolvedTarget(URI.create(path),
+                new java.net.InetAddress[]{java.net.InetAddress.getLoopbackAddress()}));
+        byte[] me = """
+                {"token":{"read_only":true},"projects":[{"slug":"alpha"}]}
+                """.getBytes(StandardCharsets.UTF_8);
+        byte[] page = """
+                {"page":1,"page_size":20,"total":1,"has_more":false,"truncated":false,
+                "results":[{"type":"cve","kind":"match","id":37,"title":"CVE-2099-0042","severity":"medium",
+                "diff":"new","note":"private-evidence"}]}
+                """.getBytes(StandardCharsets.UTF_8);
+        String token = "cve_" + UUID.randomUUID();
+        when(transport.readJson(any(), eq(token), anyInt())).thenReturn(me, page, me, page);
+        String csrf = jsonValue(send(alpha.session(), "GET", "/api/v1/auth/csrf", null, null, null).body(), "token");
+        String input = mapper.writeValueAsString(Map.of("origin", base, "project", "alpha", "token", token));
+        assertThat(send(alpha.session(), "PUT", route, input, csrf, null).statusCode()).isEqualTo(204);
+        String settings = readEvents(alpha, route, 200);
+        assertThat(settings).contains(base).doesNotContain(token);
+        String revision = jsonValue(settings, "revision");
+        String encrypted = jdbc.queryForObject("""
+                SELECT encrypted_credential FROM cvengine_connections
+                WHERE organization_id=(SELECT id FROM organizations WHERE slug='demo-alpha')
+                """, String.class);
+        assertThat(encrypted).isNotBlank().doesNotContain(token);
+        String invalid = "cve_" + UUID.randomUUID();
+        when(transport.readJson(any(), eq(invalid), anyInt())).thenReturn("""
+                {"token":{"read_only":false},"projects":[{"slug":"alpha"}]}
+                """.getBytes(StandardCharsets.UTF_8));
+        String replacement = mapper.writeValueAsString(Map.of("origin", base, "project", "alpha",
+                "token", invalid, "revision", revision));
+        assertThat(send(alpha.session(), "PUT", route, replacement, csrf, null).statusCode()).isEqualTo(422);
+        assertThat(readEvents(alpha, route, 200)).isEqualTo(settings);
+        String query = "/findings?revision=" + revision;
+        assertThat(readEvents(alpha, route + query, 200)).contains("CVE-2099-0042").doesNotContain("private-evidence");
+        readEvents(beta, route + query, 403);
+        readEvents(beta, other + query, 404);
+        assertThat(readEvents(beta, other, 200)).doesNotContain(base, revision);
+        assertThat(send(alpha.session(), "PUT", other, input, csrf, null).statusCode()).isEqualTo(403);
+        assertThat(send(alpha.session(), "DELETE", other + "?revision=" + revision, null, csrf, null)
+                .statusCode()).isEqualTo(403);
+        jdbc.update("""
+                UPDATE organization_memberships SET role='VIEWER'
+                WHERE organization_id=(SELECT id FROM organizations WHERE slug='demo-beta')
+                """);
+        String viewerCsrf = jsonValue(send(beta.session(), "GET", "/api/v1/auth/csrf", null, null, null).body(), "token");
+        assertThat(mapper.readTree(readEvents(beta, other, 200)).get("canManage").asBoolean()).isFalse();
+        assertThat(send(beta.session(), "PUT", other, input, viewerCsrf, null).statusCode()).isEqualTo(403);
+        assertThat(send(beta.session(), "DELETE", other + "?revision=" + revision, null, viewerCsrf, null)
+                .statusCode()).isEqualTo(403);
+        assertThat(send(alpha.session(), "DELETE", route + "?revision=" + revision, null, csrf, null)
+                .statusCode()).isEqualTo(204);
+        readEvents(alpha, route + query, 404);
+    }
+
+    private record DemoTenant(HttpClient session, String root, UUID systemId, UUID environmentId,
+            UUID eventId, String diff) {
+        String events() { return root + "/events"; }
+    }
+
+    private HttpResponse<String> issueSimulationKey(HttpClient session, String root, UUID environment, String csrf)
+            throws Exception {
+        return send(session, "POST", root + "/environments/" + environment + "/keys",
+                """
+                {"name":"Simulation","scopes":["EVENTS_WRITE"]}
+                """, csrf, null);
+    }
+
+    private DemoTenant simulateFinding(String slug, String diff, Instant observedAt) throws Exception {
+        Organization org = organizations.save(new Organization(slug, slug));
+        String password = UUID.randomUUID().toString();
+        String email = slug + "@example.test";
+        User user = users.save(new User(slug, email, passwords.encode(password)));
+        memberships.save(new OrganizationMembership(org, user, MembershipRole.ADMIN, MembershipStatus.ACTIVE));
+
+        HttpClient session = HttpClient.newBuilder()
+                .cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL)).build();
+        String csrf = jsonValue(send(session, "GET", "/api/v1/auth/csrf", null, null, null).body(), "token");
+        String login = mapper.writeValueAsString(Map.of("email", email, "password", password));
+        assertThat(send(session, "POST", "/api/v1/auth/login", login, csrf, null).statusCode()).isEqualTo(200);
+        String root = "/api/v1/orgs/" + slug;
+        var created = send(session, "POST", root + "/systems",
+                """
+                {"name":"Demo","slug":"demo","criticality":"HIGH"}
+                """, csrf, null);
+        assertThat(created.statusCode()).isEqualTo(201);
+        var system = mapper.readTree(created.body());
+        UUID environment = UUID.fromString(system.at("/environments/0/id").stringValue());
+        var issued = issueSimulationKey(session, root, environment, csrf);
+        assertThat(issued.statusCode()).isEqualTo(201);
+        String secret = jsonValue(issued.body(), "secret");
+
+        var simulation = new CvEngineSimulation(org.getId(), environment, slug);
+        var event = simulation.observation(CvEngineSimulation.sample(slug, diff), observedAt);
+        String payload = mapper.writeValueAsString(event);
+        for (int attempt = 0; attempt < 2; attempt++) {
+            var accepted = send("POST", "/api/v1/ingest/events", payload, null, secret);
+            assertThat(accepted.statusCode()).isEqualTo(202);
+            assertThat(mapper.readTree(accepted.body()).at("/eventIds/0").stringValue())
+                    .isEqualTo(event.clientEventId().toString());
+        }
+        return new DemoTenant(session, root, UUID.fromString(system.get("id").stringValue()),
+                environment, event.clientEventId(), diff);
+    }
+
+    private void verifyIsolation(DemoTenant own, DemoTenant other) throws Exception {
+        String simulation = own.root() + "/security/simulation";
+        var snapshot = mapper.readTree(readEvents(own, simulation, 200));
+        assertThat(snapshot.get("simulated").asBoolean()).isTrue();
+        assertThat(snapshot.get("findings").size()).isEqualTo(6);
+        var foreign = mapper.readTree(readEvents(other, other.root() + "/security/simulation", 200));
+        assertThat(snapshot.at("/findings/0/id").stringValue()).isNotEqualTo(foreign.at("/findings/0/id").stringValue());
+        readEvents(other, simulation, 403);
+
+        var page = mapper.readTree(readEvents(own, own.events() + "?source=" + CvEngineSimulation.SOURCE, 200));
+        assertThat(page.get("items").size()).isEqualTo(1);
+        assertThat(page.at("/items/0/id").stringValue()).isEqualTo(own.eventId().toString());
+        String detail = "/" + own.eventId() + "?environmentId=" + own.environmentId();
+        var item = mapper.readTree(readEvents(own, own.events() + detail, 200));
+        assertThat(item.at("/metadata/diff").stringValue()).isEqualTo(own.diff());
+        assertThat(item.at("/metadata/simulated").asBoolean()).isTrue();
+        assertThat(item.at("/environment/id").stringValue()).isEqualTo(own.environmentId().toString());
+        assertThat(item.at("/system/id").stringValue()).isEqualTo(own.systemId().toString());
+
+        readEvents(other, own.events(), 403);
+        readEvents(other, own.events() + detail, 403);
+        readEvents(other, other.events() + "?systemId=" + own.systemId(), 400);
+        readEvents(other, other.events() + "?environmentId=" + own.environmentId(), 400);
+        readEvents(other, other.events() + detail, 400);
+        readEvents(other, other.events() + "/" + own.eventId() + "?environmentId=" + other.environmentId(), 404);
+
+        String csrf = jsonValue(send(other.session(), "GET", "/api/v1/auth/csrf", null, null, null).body(), "token");
+        var denied = issueSimulationKey(other.session(), other.root(), own.environmentId(), csrf);
+        assertThat(denied.statusCode()).isEqualTo(404);
+        assertThat(denied.body()).contains("environment_not_found").doesNotContain("mon_");
+    }
+
+    private String readEvents(DemoTenant reader, String path, int expected) throws Exception {
+        var response = send(reader.session(), "GET", path, null, null, null);
+        assertThat(response.statusCode()).as("GET %s", path).isEqualTo(expected);
+        if (expected != 200) assertThat(response.body()).doesNotContain("CVE-2099-0001", "findingKey");
+        return response.body();
+    }
+
     private HttpResponse<String> send(String method, String path, String body, String csrf, String bearer)
+            throws Exception {
+        return send(client, method, path, body, csrf, bearer);
+    }
+
+    private HttpResponse<String> send(HttpClient session, String method, String path, String body,
+            String csrf, String bearer)
             throws Exception {
         HttpRequest.BodyPublisher publisher = body == null ? HttpRequest.BodyPublishers.noBody()
                 : HttpRequest.BodyPublishers.ofString(body);
@@ -123,7 +318,7 @@ class PhaseThreeIntegrationTests {
                 .header("Content-Type", "application/json");
         if (csrf != null) request.header("X-XSRF-TOKEN", csrf);
         if (bearer != null) request.header("Authorization", "Bearer " + bearer);
-        return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        return session.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     private HttpResponse<String> sendGzip(String path, String body, String bearer) throws Exception {

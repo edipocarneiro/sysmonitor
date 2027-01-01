@@ -133,6 +133,7 @@ export function AppShell({ children, platformAdmin = false, tenantSlug, counts, 
           {tenantSlug && <NavLink href={`/org/${tenantSlug}/operations`} active={pathname.endsWith("/operations") && (!operationTab || operationTab==="incidents")} icon={Siren} count={counts?.openIncidents}>Incidents</NavLink>}
           {tenantSlug && <NavLink href={`/org/${tenantSlug}/events`} active={pathname.endsWith("/events")} icon={Activity}>Events</NavLink>}
           {tenantSlug && <NavLink href={`/org/${tenantSlug}/errors`} active={pathname.endsWith("/errors")} icon={Bug} count={counts?.openIssues} secondary>Issues</NavLink>}
+          {tenantSlug && <NavLink href={`/org/${tenantSlug}/security`} active={pathname.endsWith("/security")} icon={ShieldCheck} secondary>Security</NavLink>}
           {tenantSlug && group("Monitoring")}
           {tenantSlug && <NavLink href={`/org/${tenantSlug}/monitors`} active={pathname.endsWith("/monitors")} icon={HeartPulse} secondary>HTTP monitors</NavLink>}
           {tenantSlug && <NavLink href={`/org/${tenantSlug}/operations?tab=tcp`} active={operationTab==="tcp"} icon={Network} secondary>TCP monitors</NavLink>}
@@ -150,6 +151,7 @@ export function AppShell({ children, platformAdmin = false, tenantSlug, counts, 
           <button ref={mobileMoreButtonRef} type="button" aria-label={mobileMoreOpen ? "Close more options" : "Open more options"} aria-expanded={mobileMoreOpen} aria-controls="mobile-more-menu" onClick={() => setMobileMoreOpen(value => !value)}><Menu/><span>More</span></button>
           {mobileMoreOpen && <nav id="mobile-more-menu" aria-label="More options">
             <MobileMoreLink href={`/org/${tenantSlug}/investigation`} icon={Workflow} close={() => setMobileMoreOpen(false)}>Investigation</MobileMoreLink>
+            <MobileMoreLink href={`/org/${tenantSlug}/security`} icon={ShieldCheck} close={() => setMobileMoreOpen(false)}>Security</MobileMoreLink>
             {showConsolidated && <MobileMoreLink href="/dashboard" icon={LayoutDashboard} close={() => setMobileMoreOpen(false)}>Fleet overview</MobileMoreLink>}
             <MobileMoreLink href={`/org/${tenantSlug}/systems`} icon={Boxes} close={() => setMobileMoreOpen(false)}>Systems</MobileMoreLink>
             <MobileMoreLink href={`/org/${tenantSlug}/servers`} icon={Server} close={() => setMobileMoreOpen(false)}>Servers</MobileMoreLink>

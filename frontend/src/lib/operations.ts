@@ -9,8 +9,9 @@ export const alertSourceLabels = {
 } as const;
 
 type AlertSourceType = keyof typeof alertSourceLabels;
+export const incidentSourceLabels = { ...alertSourceLabels, CVENGINE: "cvENGINE" } as const;
 
-export type Incident={id:string;systemId?:string;problemKey:string;sourceType:AlertSourceType;sourceId:string;severity:"WARNING"|"ERROR"|"CRITICAL";title:string;status:"OPEN"|"ACKNOWLEDGED"|"RESOLVED";cause?:string;startedAt:string;acknowledgedAt?:string;resolvedAt?:string;updatedAt:string};
+export type Incident={id:string;systemId?:string;problemKey:string;sourceType:keyof typeof incidentSourceLabels;sourceId:string;severity:"WARNING"|"ERROR"|"CRITICAL";title:string;status:"OPEN"|"ACKNOWLEDGED"|"RESOLVED";cause?:string;startedAt:string;acknowledgedAt?:string;resolvedAt?:string;updatedAt:string};
 export type IncidentDetail={incident:Incident;timeline:Array<{id:string;type:string;message:string;actorUserId?:string;occurredAt:string;evidenceEventId?:string}>};
 export type AlertChannel={id:string;name:string;type:"EMAIL"|"WEBHOOK"|"TELEGRAM";destination:string;secretConfigured:boolean;callMeBotEnabled:boolean;callMeBotConfigured:boolean;callMeBotPhoneHint?:string;enabled:boolean};
 export type TelegramDiscovery={botUsername:string;botName:string;chats:Array<{id:string;title:string;type:string}>};

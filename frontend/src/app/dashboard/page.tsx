@@ -29,6 +29,7 @@ function DashboardContent() {
   const router=useRouter();
   const searchParams=useSearchParams();
   const returnTarget = searchParams.get("investigation");
+  const securityOrg = searchParams.get("securityOrg");
   const [me,setMe]=useState<Me|null>(null);
   const [organizations,setOrganizations]=useState<Organization[]>([]);
   const live = useLiveSummary("/api/v1/me/dashboard-summary");
@@ -43,9 +44,12 @@ function DashboardContent() {
     const investigation = authorizedInvestigation(returnTarget, orgs);
     if (profile.passwordChangeRequired) router.replace("/account/password");
     else if (investigation) router.replace(investigation);
+    else if (securityOrg && orgs.some(org => org.slug === securityOrg)) {
+      router.replace(`/org/${encodeURIComponent(securityOrg)}/security`);
+    }
     else if(orgs.length===1)router.replace(`/org/${orgs[0].slug}`);else if(orgs.length===0&&profile.platformRole==="PLATFORM_ADMIN")router.replace("/platform")})
     .catch(reason=>{if(!active)return;if(reason instanceof Error&&/autentica|Unauthorized/i.test(reason.message))router.replace("/login");else setContextError(message(reason,"Could not load your organizations."))})
-    .finally(()=>{if(active)setContextLoading(false)})});return()=>{active=false}},[router,contextReload,returnTarget]);
+    .finally(()=>{if(active)setContextLoading(false)})});return()=>{active=false}},[router,contextReload,returnTarget,securityOrg]);
 
 
 

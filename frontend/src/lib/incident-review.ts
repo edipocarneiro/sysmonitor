@@ -124,7 +124,7 @@ export function currentState(summary: DashboardSummary, expired: boolean) {
 }
 
 export function incidentLinks(slug: string, problem: Problem, item: Occurrence, now = Date.now()) {
-  const focus = problem.sourceType === "ISSUE" ? undefined : problem.sourceId;
+  const focus = ["ISSUE", "CVENGINE"].includes(problem.sourceType) ? undefined : problem.sourceId;
   const window = nearEvent(item.startedAt, now);
   const scope = { systemId: problem.systemId, focus, ...window };
   return {

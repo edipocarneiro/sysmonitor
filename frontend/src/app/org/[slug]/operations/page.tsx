@@ -15,7 +15,7 @@ import { useOperationalRead } from "@/lib/use-operational-read";
 import { apiFetch } from "@/lib/api";
 import { SystemItem, TenantRole } from "@/lib/inventory";
 import { TenantDashboardSummary, DashboardSummary, HeartbeatMonitor, TcpMonitor, signalCoverageLabels } from "@/lib/monitoring";
-import { AlertChannel, AlertRule, Incident, IncidentDetail, Notification, alertSourceLabels } from "@/lib/operations";
+import { AlertChannel, AlertRule, Incident, IncidentDetail, Notification, incidentSourceLabels } from "@/lib/operations";
 
 type Tab = "incidents" | "tcp" | "heartbeats" | "alerts";
 type PageResult<T> = { content: T[]; totalElements: number };
@@ -285,7 +285,7 @@ function OperationsWorkspace({ slug }: { slug: string }) {
             ? filtered || page ? <Empty text="No incidents on this page. Review the filters or return to the previous page."/> : <IncidentEmpty coverage={baseCoverage} openCount={openCount ?? 0}/>
             : activeIncidents.map(item => <button type="button" id={`incident-row-${item.id}`} className={`operation-row ${item.severity.toLowerCase()}`} key={item.id}
                 aria-pressed={item.id === selectedIncidentId} onClick={() => updateView("incidents", undefined, item.id)}>
-                <span><strong>{item.title}</strong><small>{alertSourceLabels[item.sourceType]} · {format(item.startedAt)}</small></span>
+                <span><strong>{item.title}</strong><small>{incidentSourceLabels[item.sourceType]} · {format(item.startedAt)}</small></span>
                 <span className="incident-row-state"><b>{severityLabel(item.severity)}</b><small>{incidentStatusLabel(item.status)}</small></span>
               </button>)}
           <QueuePages total={queue.data?.totalElements} page={page}/>

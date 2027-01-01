@@ -32,8 +32,9 @@ public class IncidentService {
             UUID sourceId, Severity severity, String title, boolean active, String message, int occurrenceCount,
             UUID evidenceEventId) {
         List<IncidentView> current=jdbc.query("SELECT * FROM incidents WHERE organization_id=? AND problem_key=? AND status IN ('OPEN','ACKNOWLEDGED') FOR UPDATE",this::incident,org,problemKey);
-        if(active){
-            if (!current.isEmpty()) {
+        SignalDecision decision = SignalDecision.forObservation(!current.isEmpty(), active);
+        if (decision == SignalDecision.OPEN || decision == SignalDecision.CONTINUE) {
+            if (decision == SignalDecision.CONTINUE) {
                 IncidentView incident = current.getFirst();
                 alerts.evaluate(org, incident.id(), problemKey, sourceType, false, title,
                         incidentAlertMessage(incident, message), occurrenceCount);
@@ -49,10 +50,43 @@ public class IncidentService {
             }
             return incident;
         }
-        if(current.isEmpty())return null;
+        if (decision == SignalDecision.NONE) return null;
         IncidentView incident=current.getFirst();jdbc.update("UPDATE incidents SET status='RESOLVED',resolved_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE organization_id=? AND id=?",org,incident.id());
         addEvent(org,incident.id(),"RECOVERED",message,null);alerts.evaluate(org,incident.id(),problemKey,sourceType,true,"Recovered: "+title,message);
         return detail(org,incident.id()).incident();
+    }
+
+    // The caller locks the collection and replaces its snapshot in this same transaction.
+    // Compare with the last successful read so manual resolutions survive identical reports.
+    int openCvEngineFindings(UUID org, UUID collection, String eligible) {
+        return jdbc.queryForObject("""
+                WITH changes AS (
+                    SELECT 'CVENGINE:' || c.id || ':' || f.key AS problem, f.value AS severity,
+                           'cvENGINE · ' || f.key || ' · ' ||
+                           CASE WHEN c.source='MANAGED' THEN 'Managed project' ELSE c.project END AS title
+                    FROM cvengine_collections c CROSS JOIN jsonb_each_text(?::jsonb) f
+                    WHERE c.organization_id=? AND c.id=? AND
+                          (c.eligible ->> f.key IS NULL OR
+                           (f.value='CRITICAL' AND c.eligible ->> f.key='ERROR'))
+                ), escalated AS (
+                    UPDATE incidents i SET severity='CRITICAL', updated_at=now()
+                    FROM changes f WHERE i.organization_id=? AND i.problem_key=f.problem
+                      AND i.status IN ('OPEN','ACKNOWLEDGED') AND i.severity='ERROR' AND f.severity='CRITICAL'
+                    RETURNING i.id
+                ), opened AS (
+                    INSERT INTO incidents(id,organization_id,problem_key,source_type,source_id,severity,title)
+                    SELECT gen_random_uuid(),?,problem,'CVENGINE',?,severity,title FROM changes
+                    ON CONFLICT (organization_id,problem_key) WHERE status IN ('OPEN','ACKNOWLEDGED')
+                    DO NOTHING RETURNING id
+                ), events AS (
+                    INSERT INTO incident_events(id,organization_id,incident_id,type,message)
+                    SELECT gen_random_uuid(),?,id,'OPENED','Active CVE detected by cvENGINE. Review findings in Security.'
+                    FROM opened
+                    UNION ALL
+                    SELECT gen_random_uuid(),?,id,'SIGNAL','CVE severity increased to critical.' FROM escalated
+                )
+                SELECT count(*) FROM opened
+                """, Integer.class, eligible, org, collection, org, org, collection, org, org);
     }
 
     private static String incidentAlertMessage(IncidentView incident, String message) {

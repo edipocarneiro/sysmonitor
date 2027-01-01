@@ -104,6 +104,9 @@ describe("incident overview", () => {
     const links = incidentLinks("one", problem, item, Date.parse(summary.generatedAt));
     expect(links.detail).toBe("/org/one/operations?tab=incidents&incident=incident");
     expect(links.map).toContain("focus=probe");
+    const security = incidentLinks("one", { ...problem, sourceType: "CVENGINE" }, item);
+    expect(security.map).not.toContain("focus=");
+    expect(security.duty).not.toContain("focus=");
     expect(links.map).toContain("slot=7");
     expect(links.duty).toContain("mode=duty");
     expect(incidentLinks("one", problem, item, Date.parse("2028-01-01")).historical).toBe(false);

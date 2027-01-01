@@ -14,6 +14,7 @@ function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
   const investigation = params.get("investigation");
+  const securityOrg = params.get("securityOrg");
   const changed = params.get("password") === "changed";
   const { reset } = useShellSession();
   const [email, setEmail] = useState("");
@@ -26,7 +27,10 @@ function LoginForm() {
     event.preventDefault(); setBusy(true); setError("");
     try {
       await apiFetch("/api/v1/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
-      router.replace(investigation ? "/dashboard?" + new URLSearchParams({ investigation }) : "/dashboard");
+      const destination = new URLSearchParams();
+      if (investigation) destination.set("investigation", investigation);
+      else if (securityOrg && securityOrg.length <= 80) destination.set("securityOrg", securityOrg);
+      router.replace(destination.size ? "/dashboard?" + destination : "/dashboard");
       router.refresh();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Sign-in failed."); }
     finally { setBusy(false); }

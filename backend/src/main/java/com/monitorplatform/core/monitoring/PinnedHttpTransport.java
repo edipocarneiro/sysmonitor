@@ -15,12 +15,35 @@ import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
 import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.io.entity.StringEntity;
+import org.apache.hc.core5.http.io.HttpClientResponseHandler;
 import org.apache.hc.core5.util.Timeout;
 import org.springframework.stereotype.Component;
 
 @Component
 public class PinnedHttpTransport {
     public Response execute(MonitorNetworkPolicy.ResolvedTarget target, Request request) throws IOException {
+        return execute(target, request, response -> new Response(response.getCode(),
+                response.getFirstHeader("Location") == null ? null : response.getFirstHeader("Location").getValue()));
+    }
+
+    public byte[] readJson(MonitorNetworkPolicy.ResolvedTarget target, String bearer, int maxBytes) throws IOException {
+        var request = Request.withoutBody("GET", 4000,
+                Map.of("Accept", "application/json", "Authorization", "Bearer " + bearer));
+        return execute(target, request, response -> {
+            var entity = response.getEntity();
+            if (response.getCode() != 200 || entity == null || entity.getContentType() == null
+                    || entity.getContentLength() > maxBytes
+                    || !"application/json".equalsIgnoreCase(ContentType.parse(entity.getContentType()).getMimeType())) {
+                throw new IOException("Invalid provider response");
+            }
+            byte[] bytes = entity.getContent().readNBytes(maxBytes + 1);
+            if (bytes.length > maxBytes) throw new IOException("Provider response too large");
+            return bytes;
+        });
+    }
+
+    private <T> T execute(MonitorNetworkPolicy.ResolvedTarget target, Request request,
+            HttpClientResponseHandler<T> handler) throws IOException {
         String expectedHost = normalize(target.uri().getHost());
         DnsResolver pinnedResolver = new DnsResolver() {
             @Override
@@ -68,10 +91,7 @@ public class PinnedHttpTransport {
                 .disableAutomaticRetries()
                 .disableCookieManagement()
                 .build()) {
-            return client.execute(httpRequest, response -> new Response(
-                    response.getCode(),
-                    response.getFirstHeader("Location") == null
-                            ? null : response.getFirstHeader("Location").getValue()));
+            return client.execute(httpRequest, handler);
         }
     }
 
@@ -84,6 +104,8 @@ public class PinnedHttpTransport {
             if (timeoutMs <= 0) throw new IllegalArgumentException("timeoutMs must be positive");
             headers = Map.copyOf(headers);
         }
+
+        @Override public String toString() { return "Request[method=" + method + "]"; }
 
         public static Request withoutBody(String method, int timeoutMs, Map<String, String> headers) {
             return new Request(method, timeoutMs, headers, null);
